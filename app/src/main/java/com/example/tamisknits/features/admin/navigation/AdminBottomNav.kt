@@ -2,6 +2,7 @@ package com.example.tamisknits.features.admin.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Headset
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Settings
@@ -24,6 +25,7 @@ private data class AdminNavItem(
 )
 
 private val adminNavItems = listOf(
+    AdminNavItem(AdminRoute.Dashboard, Icons.Rounded.Dashboard, "Dashboard"),
     AdminNavItem(AdminRoute.Orders, Icons.AutoMirrored.Rounded.ListAlt, "Orders"),
     AdminNavItem(AdminRoute.Products, Icons.Rounded.Inventory2, "Products"),
     AdminNavItem(AdminRoute.Support, Icons.Rounded.Headset, "Support"),
