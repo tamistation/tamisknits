@@ -43,6 +43,7 @@ object AppColors {
     val TextSecondary = Color(0xFF6B5560)
     val PendingSoft = Color(0xFFF8EFDC)
     val DeliveredSoft = Color(0xFFE6F2EC)
+    val DeliveredDeep = Color(0xFF2F6A4D)
     val ShimmerBase = Color(0xFFF4ECEA)
     val ShimmerHighlight = Color(0xFFFCF8F7)
     val PlaceholderBottom = Color(0xFFEAD2CF)

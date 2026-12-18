@@ -27,7 +27,7 @@ import com.example.tamisknits.features.authentication.components.AuthPasswordFie
 import com.example.tamisknits.features.authentication.components.AuthScaffold
 import com.example.tamisknits.features.authentication.components.AuthTextField
 import com.example.tamisknits.features.authentication.components.AuthValidation
-import com.example.tamisknits.features.authentication.components.MIN_PASSWORD_LENGTH
+import com.example.tamisknits.features.authentication.components.PasswordStrengthMeter
 import com.example.tamisknits.models.User
 import com.example.tamisknits.ui.components.PrimaryButton
 
@@ -97,8 +97,11 @@ private fun RegisterContent(
     }
 
     AuthScaffold(
-        title = "Join the circle",
-        subtitle = "Create an account to save favourites, order and track your pieces.",
+        title = "Create your account",
+        subtitle = "Save, order and track your pieces.",
+        heroHeight = 200.dp,
+        logoWidth = 150.dp,
+        onBack = onLogin,
         footer = {
             AuthFooterLink(
                 prompt = "Already have an account?",
@@ -115,7 +118,7 @@ private fun RegisterContent(
             error = nameError,
             capitalization = KeyboardCapitalization.Words
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         AuthTextField(
             value = email,
             onValueChange = { email = it; emailError = null },
@@ -124,7 +127,7 @@ private fun RegisterContent(
             error = emailError,
             keyboardType = KeyboardType.Email
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         AuthTextField(
             value = phone,
             onValueChange = { phone = it; phoneError = null },
@@ -133,15 +136,18 @@ private fun RegisterContent(
             error = phoneError,
             keyboardType = KeyboardType.Phone
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         AuthPasswordField(
             value = password,
             onValueChange = { password = it; passwordError = null },
             label = "Password",
-            error = passwordError,
-            supportingText = "At least $MIN_PASSWORD_LENGTH characters"
+            error = passwordError
         )
-        Spacer(Modifier.height(12.dp))
+        if (password.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            PasswordStrengthMeter(password)
+        }
+        Spacer(Modifier.height(16.dp))
         AuthPasswordField(
             value = confirmPassword,
             onValueChange = { confirmPassword = it; confirmPasswordError = null },

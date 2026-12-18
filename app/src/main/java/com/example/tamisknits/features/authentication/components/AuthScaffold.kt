@@ -1,31 +1,30 @@
 package com.example.tamisknits.features.authentication.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.theme.AppShapes
@@ -34,85 +33,78 @@ import com.example.tamisknits.ui.components.StatusBarIcons
 
 private val FormMaxWidth = 460.dp
 
+// Burgundy band with the logo, and a white sheet with the form that fills the rest of the screen.
+// The whole page scrolls (so small phones with the keyboard open can reach every field), and on
+// tall screens the footer sits at the bottom of the sheet.
 @Composable
 fun AuthScaffold(
     title: String,
     subtitle: String,
+    heroHeight: Dp,
+    logoWidth: Dp,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     footer: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Light icons on the burgundy status bar, dark ones on the white sheet behind the nav bar.
     StatusBarIcons(dark = false, navigationDark = true)
 
-    Box(
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(AppColors.Cream)
+            .background(AppColors.BrandBurgundy)
+            .imePadding()
     ) {
+        val sheetMinHeight = (maxHeight - statusBarTop - (heroHeight - AuthSheetOverlap))
+            .coerceAtLeast(0.dp)
+
         Column(
-            modifier = Modifier
+            Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .imePadding()
-                .navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(contentAlignment = Alignment.TopCenter) {
-                AuthHero()
-                AuthCard(
-                    title = title,
-                    subtitle = subtitle,
-                    modifier = Modifier.padding(top = AuthHeroCardTop),
-                    content = content
-                )
-            }
+            AuthHero(
+                height = heroHeight,
+                logoWidth = logoWidth,
+                onBack = onBack,
+                modifier = Modifier.statusBarsPadding()
+            )
 
             Column(
                 modifier = Modifier
-                    .widthIn(max = FormMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                    .heightIn(min = sheetMinHeight)
+                    .background(AppColors.Surface, AppShapes.Sheet)
+                    .navigationBarsPadding()
+                    .padding(start = 24.dp, end = 24.dp, top = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                footer()
-            }
-        }
-    }
-}
+                Column(
+                    Modifier
+                        .widthIn(max = FormMaxWidth)
+                        .fillMaxWidth()
+                ) {
+                    Text(title, style = AppTextStyles.Title)
+                    Spacer(Modifier.height(6.dp))
+                    Text(subtitle, style = AppTextStyles.BodySmall)
+                    Spacer(Modifier.height(24.dp))
+                    content()
+                }
 
-@Composable
-private fun AuthCard(
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
-    AnimatedVisibility(
-        visibleState = visible,
-        enter = fadeIn(tween(420)) + slideInVertically(tween(420)) { it / 8 },
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .widthIn(max = FormMaxWidth)
-                .fillMaxWidth()
-                .shadow(
-                    18.dp,
-                    AppShapes.Card,
-                    ambientColor = AppColors.Shadow,
-                    spotColor = AppColors.Shadow
-                )
-                .background(AppColors.Surface, AppShapes.Card)
-                .padding(horizontal = 22.dp, vertical = 28.dp)
-        ) {
-            Text(title, style = AppTextStyles.Title)
-            Spacer(Modifier.height(6.dp))
-            Text(subtitle, style = AppTextStyles.BodySmall)
-            Spacer(Modifier.height(24.dp))
-            content()
+                Column(
+                    Modifier
+                        .widthIn(max = FormMaxWidth)
+                        .fillMaxWidth()
+                        .padding(top = 16.dp, bottom = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    footer()
+                }
+            }
         }
     }
 }
