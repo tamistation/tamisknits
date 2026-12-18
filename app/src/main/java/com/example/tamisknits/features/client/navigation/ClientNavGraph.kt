@@ -28,6 +28,8 @@ import com.example.tamisknits.features.client.customization.details.CustomReques
 import com.example.tamisknits.features.client.customization.list.CustomRequestsPage
 import com.example.tamisknits.features.client.customization.request.CustomRequestPage
 import com.example.tamisknits.features.client.favorites.FavoritesPage
+import com.example.tamisknits.features.client.guest.GuestProfilePage
+import com.example.tamisknits.features.client.guest.LocalGuestGate
 import com.example.tamisknits.features.client.home.HomePage
 import com.example.tamisknits.features.client.orders.details.OrderDetailsPage
 import com.example.tamisknits.features.client.orders.list.OrdersPage
@@ -81,6 +83,8 @@ fun ClientNavGraph(
     onLoggedOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val guestGate = LocalGuestGate.current
+
     NavHost(
         navController = navController,
         startDestination = ClientRoute.Home,
@@ -113,7 +117,9 @@ fun ClientNavGraph(
                         restore = false
                     )
                 },
-                onCustomBagClick = { navController.navigate(ClientRoute.RequestCustomBag()) }
+                onCustomBagClick = {
+                    guestGate.requireAccount { navController.navigate(ClientRoute.RequestCustomBag()) }
+                }
             )
         }
 
@@ -142,6 +148,14 @@ fun ClientNavGraph(
         }
 
         composable<ClientRoute.Profile> {
+            // Guests never create ProfileViewModel (it needs a uid).
+            if (guestGate.isGuest) {
+                GuestProfilePage(
+                    onLogIn = guestGate.onLogIn,
+                    onCreateAccount = guestGate.onCreateAccount
+                )
+                return@composable
+            }
             ProfilePage(
                 viewModel = hiltViewModel(),
                 onEditProfile = { navController.navigate(ClientRoute.EditProfile) },
@@ -160,7 +174,11 @@ fun ClientNavGraph(
                 onBack = navController::popBackSafely,
                 onProductClick = { navController.navigate(ClientRoute.ProductDetails(it)) },
                 onViewCart = { navController.navigateToTab(ClientRoute.Cart) },
-                onRequestCustom = { navController.navigate(ClientRoute.RequestCustomBag(it)) }
+                onRequestCustom = { productId ->
+                    guestGate.requireAccount {
+                        navController.navigate(ClientRoute.RequestCustomBag(productId))
+                    }
+                }
             )
         }
 

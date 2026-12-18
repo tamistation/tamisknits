@@ -56,7 +56,12 @@ fun LoginPage(
         onLogin = viewModel::login,
         onRegister = onRedirectToRegister,
         onForgotPassword = viewModel::openForgotPassword,
-        onBrowseAsGuest = onBrowseAsGuest,
+        onBrowseAsGuest = onBrowseAsGuest?.let { openGuestApp ->
+            {
+                viewModel.continueAsGuest()
+                openGuestApp()
+            }
+        },
         onDismissError = viewModel::consumeLoginState,
     )
 

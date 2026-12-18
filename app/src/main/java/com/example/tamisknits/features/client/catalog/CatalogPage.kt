@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import com.example.tamisknits.features.client.common.ClientFormat
+import com.example.tamisknits.features.client.guest.LocalGuestGate
 import com.example.tamisknits.features.client.ui.components.ProductCard
 import com.example.tamisknits.features.client.ui.components.ProductCardSkeleton
 import com.example.tamisknits.features.client.ui.components.ProductListRow
@@ -93,6 +94,7 @@ fun CatalogPage(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val searchFocus = remember { FocusRequester() }
+    val guestGate = LocalGuestGate.current
     MessageEffect(uiState.message, snackbarHostState, viewModel::consumeMessage)
 
     LaunchedEffect(uiState.focusSearch, uiState.isLoading) {
@@ -197,7 +199,7 @@ fun CatalogPage(
                     ContentState.CONTENT -> CatalogResults(
                         uiState,
                         onProductClick,
-                        viewModel::toggleFavorite
+                        { productId -> guestGate.requireAccount { viewModel.toggleFavorite(productId) } }
                     )
                 }
             }

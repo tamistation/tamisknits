@@ -49,6 +49,10 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    fun continueAsGuest() {
+        loginUseCase.signOutForGuest()
+    }
+
     fun consumeLoginState() {//this resets the state
         _state.value = _state.value.copy(
             loginError = null,

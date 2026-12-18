@@ -12,6 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.example.tamisknits.features.admin.navigation.AdminRootPage
 import com.example.tamisknits.features.authentication.login.LoginPage
 import com.example.tamisknits.features.authentication.onboarding.OnboardingScreen
@@ -47,7 +48,7 @@ fun AppNavHost(
             LaunchedEffect(splashFinished, onboardingCompleted) {
                 if (splashFinished) {
                     val destination = if (onboardingCompleted) {
-                        AppRoute.Login
+                        AppRoute.Login()
                     } else {
                         AppRoute.Onboarding
                     }
@@ -68,7 +69,7 @@ fun AppNavHost(
             OnboardingScreen(
                 viewModel = onboardingViewModel,
                 onFinished = {
-                    navController.navigate(AppRoute.Login) {
+                    navController.navigate(AppRoute.Login()) {
                         popUpTo(AppRoute.Onboarding) {
                             inclusive = true
                         }
@@ -77,42 +78,40 @@ fun AppNavHost(
             )
         }
 
-        composable<AppRoute.Login> {
+        composable<AppRoute.Login> { entry ->
+            val returnToProductId = entry.toRoute<AppRoute.Login>().returnToProductId
             LoginPage(
                 viewModel = hiltViewModel(),
                 onLoginSuccess = { user ->
                     val destination: AppRoute? = when (user.userType.type) {
                         "admin" -> AppRoute.AdminHome
-                        "client" -> AppRoute.ClientHome
+                        "client" -> AppRoute.ClientHome(openProductId = returnToProductId)
                         "delivery" -> AppRoute.DeliveryHome
                         else -> null
                     }
-                    destination?.let {
-                        navController.navigate(it) {
-                            popUpTo(AppRoute.Login) { inclusive = true }
-                        }
-                    }
+                    // Clears everything, including a guest client app left under the login screen.
+                    destination?.let { navController.navigateClearingStack(it) }
                 },
                 onRedirectToRegister = {
-                    navController.navigate(AppRoute.Register)
+                    navController.navigate(AppRoute.Register(returnToProductId))
+                },
+                onBrowseAsGuest = {
+                    navController.navigateClearingStack(AppRoute.ClientHome())
                 }
             )
         }
 
-        composable<AppRoute.Register> {
+        composable<AppRoute.Register> { entry ->
+            val returnToProductId = entry.toRoute<AppRoute.Register>().returnToProductId
             RegisterPage(
                 viewModel = hiltViewModel(),
                 onRegisterSuccess = { user ->
                     val destination: AppRoute? = when (user.userType.type) {
-                        "client" -> AppRoute.ClientHome
+                        "client" -> AppRoute.ClientHome(openProductId = returnToProductId)
                         "delivery" -> AppRoute.DeliveryHome
                         else -> null
                     }
-                    destination?.let {
-                        navController.navigate(it) {
-                            popUpTo(AppRoute.Login) { inclusive = true }
-                        }
-                    }
+                    destination?.let { navController.navigateClearingStack(it) }
                 },
                 onRedirectToLogin = {
                     navController.popBackStack()
@@ -123,7 +122,7 @@ fun AppNavHost(
         composable<AppRoute.AdminHome> {
             AdminRootPage(
                 onLoggedOut = {
-                    navController.navigate(AppRoute.Login) {
+                    navController.navigate(AppRoute.Login()) {
                         popUpTo(0) { inclusive = true }
                     }
                 }
@@ -131,10 +130,14 @@ fun AppNavHost(
         }
 
 
-        composable<AppRoute.ClientHome> {
+        composable<AppRoute.ClientHome> { entry ->
             ClientApp(
+                openProductId = entry.toRoute<AppRoute.ClientHome>().openProductId,
+                // Guests sign in on top of the client app, so "back" returns to browsing.
+                onSignIn = { productId -> navController.navigate(AppRoute.Login(productId)) },
+                onCreateAccount = { productId -> navController.navigate(AppRoute.Register(productId)) },
                 onLoggedOut = {
-                    navController.navigate(AppRoute.Login) {
+                    navController.navigate(AppRoute.Login()) {
                         popUpTo(0) { inclusive = true }
                     }
                 }
@@ -144,11 +147,17 @@ fun AppNavHost(
         composable<AppRoute.DeliveryHome> {
             DeliveryApp(
                 onLoggedOut = {
-                    navController.navigate(AppRoute.Login) {
+                    navController.navigate(AppRoute.Login()) {
                         popUpTo(0) { inclusive = true }
                     }
                 }
             )
         }
+    }
+}
+
+private fun NavHostController.navigateClearingStack(route: AppRoute) {
+    navigate(route) {
+        popUpTo(graph.id) { inclusive = true }
     }
 }

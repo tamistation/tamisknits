@@ -55,13 +55,21 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // App-wide settings the admin manages (e.g. AppSettings/homeCarousel). Only the home carousel
+    // is public, because guests see it on Home; anything else here needs a signed-in user.
+    match /AppSettings/{docId} {
+      allow read: if docId == 'homeCarousel' || signedIn();
+      allow write: if isAdmin();
+    }
+
     match /config/{docId} {
       allow read: if signedIn();
       allow write: if isAdmin();
     }
 
+    // Public so guests (signed out) can browse the shop. Writes stay admin-only.
     match /Products/{productId} {
-      allow read: if signedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
 

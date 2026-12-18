@@ -16,6 +16,12 @@ class ClientSupportRepository(
 
     fun getTickets(clientId: String): Flow<ClientResult<List<ClientTicket>>> = callbackFlow {
         trySend(ClientResult.Loading)
+        // Signed-out guests have no uid: answer empty instead of starting a listener the rules reject.
+        if (clientId.isBlank()) {
+            trySend(ClientResult.Success(emptyList()))
+            close()
+            return@callbackFlow
+        }
         val listener = firestore.collection("SupportTickets")
             .whereEqualTo("clientId", clientId)
             .addSnapshotListener { snapshot, error ->

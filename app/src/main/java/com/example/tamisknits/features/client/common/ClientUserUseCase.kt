@@ -12,6 +12,10 @@ class ClientUserUseCase @Inject constructor(
     val currentUid: String
         get() = accountRepository.currentUid.orEmpty()
 
+    // Guests browse signed out; currentUid is "" for them.
+    val isSignedOut: Boolean
+        get() = currentUid.isBlank()
+
     val currentEmail: String
         get() = accountRepository.currentEmail
 

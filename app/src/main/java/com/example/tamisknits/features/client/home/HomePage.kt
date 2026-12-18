@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tamisknits.features.client.common.ClientFormat
+import com.example.tamisknits.features.client.guest.LocalGuestGate
 import com.example.tamisknits.features.client.ui.components.FavoriteButton
 import com.example.tamisknits.features.client.ui.components.ProductCard
 import com.example.tamisknits.features.client.ui.components.ProductCardSkeleton
@@ -76,6 +77,7 @@ fun HomePage(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val guestGate = LocalGuestGate.current
     MessageEffect(uiState.message, snackbarHostState, viewModel::consumeMessage)
 
     Scaffold(
@@ -102,7 +104,9 @@ fun HomePage(
                 ContentState.CONTENT -> HomeContent(
                     uiState = uiState,
                     onProductClick = onProductClick,
-                    onToggleFavorite = viewModel::toggleFavorite,
+                    onToggleFavorite = { productId ->
+                        guestGate.requireAccount { viewModel.toggleFavorite(productId) }
+                    },
                     onSearchClick = onSearchClick,
                     onCategoryClick = onCategoryClick,
                     onBrowseAllClick = onBrowseAllClick,

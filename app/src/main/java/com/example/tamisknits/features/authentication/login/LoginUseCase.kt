@@ -16,6 +16,12 @@ class LoginUseCase @Inject constructor(
         val password: String,
     )
 
+    // Guests are simply signed out. Firebase keeps the last session even though the app always
+    // starts at the login screen, so it's cleared before browsing as a guest.
+    fun signOutForGuest() {
+        auth.signOut()
+    }
+
     suspend fun execute(params: Params): User {
         // 1. Authenticate with Firebase Auth
         val authResult = auth.signInWithEmailAndPassword(params.email, params.password).await()

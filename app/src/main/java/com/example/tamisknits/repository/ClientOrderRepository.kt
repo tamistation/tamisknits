@@ -18,6 +18,12 @@ class ClientOrderRepository(
     // Sorted in memory so this query doesn't need a composite index.
     fun getClientOrders(clientId: String): Flow<ClientResult<List<ClientOrder>>> = callbackFlow {
         trySend(ClientResult.Loading)
+        // Signed-out guests have no uid: answer empty instead of starting a listener the rules reject.
+        if (clientId.isBlank()) {
+            trySend(ClientResult.Success(emptyList()))
+            close()
+            return@callbackFlow
+        }
         val listener = firestore.collection("Orders")
             .whereEqualTo("clientId", clientId)
             .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->

@@ -48,6 +48,11 @@ class ClientCartUseCase @Inject constructor(
         onSuccess: () -> Unit,
         onFailure: (String) -> Unit
     ) {
+        // Screens gate this for guests; this is just a safety net so nothing is written without a uid.
+        if (clientId.isBlank()) {
+            onFailure("Sign in to add pieces to your cart")
+            return
+        }
         cartRepository.addToCart(
             clientId = clientId,
             productId = product.productId,
