@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.example.tamisknits.features.client.common.ClientFormat
 import com.example.tamisknits.features.client.ui.components.ProductRowSkeleton
 import com.example.tamisknits.models.ClientCustomizationRequest
-import com.example.tamisknits.models.CustomizationOptions
+import com.example.tamisknits.models.CustomizationStatuses
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.theme.AppDimens
 import com.example.tamisknits.theme.AppShapes
@@ -59,7 +59,8 @@ import com.example.tamisknits.ui.components.readableWidth
 fun CustomRequestsPage(
     viewModel: CustomRequestsViewModel,
     onBack: () -> Unit,
-    onNewRequest: () -> Unit
+    onNewRequest: () -> Unit,
+    onRequestClick: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -122,6 +123,7 @@ fun CustomRequestsPage(
                             RequestCard(
                                 request = request,
                                 productName = uiState.productNames[request.request.productId],
+                                onClick = { onRequestClick(request.requestId) },
                                 modifier = Modifier.readableWidth()
                             )
                         }
@@ -136,10 +138,11 @@ fun CustomRequestsPage(
 private fun RequestCard(
     request: ClientCustomizationRequest,
     productName: String?,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
-    AppCard(modifier = modifier) {
+    AppCard(modifier = modifier, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(productName?.let { "Custom $it" } ?: "Custom bag",
@@ -147,8 +150,28 @@ private fun RequestCard(
                 Text(ClientFormat.date(request.createdAt), style = AppTextStyles.Caption)
             }
             StatusPill(
-                CustomizationOptions.statusLabel(request.status),
-                AppColors.requestStatusColor(request.status)
+                CustomizationStatuses.label(request.status),
+                AppColors.customizationStatusColor(request.status)
+            )
+        }
+        if (request.status == CustomizationStatuses.QUOTED) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Quote ready: ${ClientFormat.price(request.request.quotedPrice)}. Tap to accept or decline.",
+                style = AppTextStyles.Label.copy(color = AppColors.Terracotta),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(AppShapes.CardSmall)
+                    .background(AppColors.Blush)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+        } else if (request.status == CustomizationStatuses.REJECTED && request.request.adminNote.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Shop's note: ${request.request.adminNote}",
+                style = AppTextStyles.BodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
         Spacer(Modifier.height(12.dp))

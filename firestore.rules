@@ -130,10 +130,26 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Quote / admin-only fields a client may never set when creating a request.
+    function noAdminCustomizationFields() {
+      return !request.resource.data.keys().hasAny([
+        'quotedPrice', 'estimatedDays', 'adminNote',
+        'quotedAt', 'rejectedAt', 'startedAt', 'completedAt'
+      ]);
+    }
+
     match /CustomizationRequests/{requestId} {
       allow read: if ownsExisting() || isAdmin();
-      allow create: if ownsIncoming();
-      allow update, delete: if isAdmin();
+      allow create: if ownsIncoming()
+          && request.resource.data.status == 'pending'
+          && noAdminCustomizationFields();
+      // Clients may only answer a quote: quoted -> accepted / declined.
+      allow update: if (ownsExisting()
+          && resource.data.status == 'quoted'
+          && request.resource.data.status in ['accepted', 'declined']
+          && onlyChanges(['status', 'respondedAt', 'updatedAt']))
+        || isAdmin();
+      allow delete: if isAdmin();
     }
 
     match /Delivery/{deliveryId} {

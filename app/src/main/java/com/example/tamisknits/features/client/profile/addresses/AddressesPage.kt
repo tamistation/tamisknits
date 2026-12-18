@@ -150,7 +150,6 @@ fun AddressesPage(
             title = "Remove this address?",
             message = "You can always add it again later.",
             confirmLabel = "Remove",
-            confirmColor = AppColors.Cancelled,
             onConfirm = viewModel::confirmDelete,
             onDismiss = viewModel::dismissDelete
         )

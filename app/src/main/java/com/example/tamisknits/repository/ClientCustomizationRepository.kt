@@ -3,6 +3,7 @@ package com.example.tamisknits.repository
 import com.example.tamisknits.models.ClientCustomizationRequest
 import com.example.tamisknits.models.ClientResult
 import com.example.tamisknits.models.CustomizationRequest
+import com.example.tamisknits.models.CustomizationStatuses
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
@@ -31,6 +32,45 @@ class ClientCustomizationRepository(
                 }
             awaitClose { listener.remove() }
         }
+
+    fun getRequest(requestId: String): Flow<ClientResult<ClientCustomizationRequest?>> =
+        callbackFlow {
+            trySend(ClientResult.Loading)
+            val listener = firestore.collection("CustomizationRequests").document(requestId)
+                .addSnapshotListener { doc, error ->
+                    if (error != null) {
+                        trySend(ClientResult.Error(error.message ?: "Couldn't load this request"))
+                        return@addSnapshotListener
+                    }
+                    trySend(
+                        ClientResult.Success(
+                            doc?.takeIf { it.exists() }?.toClientCustomizationRequest(),
+                            doc?.metadata?.isFromCache == true
+                        )
+                    )
+                }
+            awaitClose { listener.remove() }
+        }
+
+    // The client's answer to a quote. Rules only allow these three fields, from 'quoted'.
+    fun respondToQuote(
+        requestId: String,
+        accept: Boolean,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val status = if (accept) CustomizationStatuses.ACCEPTED else CustomizationStatuses.DECLINED
+        firestore.collection("CustomizationRequests").document(requestId)
+            .update(
+                mapOf(
+                    "status" to status,
+                    "respondedAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onFailure(it.message ?: "Couldn't send your answer") }
+    }
 
     // Same document shape as SupportRepository.addCustomizationRequest, plus referenceImageUrl.
     fun submitRequest(

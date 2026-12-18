@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.ViewCarousel
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +45,19 @@ private data class SettingsItem(
     val title: String,
     val subtitle: String,
     val destructive: Boolean = false,
+    val badgeCount: Int = 0,
     val onClick: () -> Unit
 )
 
 @Composable
 fun SettingsPage(
+    viewModel: SettingsViewModel,
     onUserManagementClick: () -> Unit,
+    onCustomRequestsClick: () -> Unit,
     onHomeCarouselClick: () -> Unit,
     onLoggedOut: () -> Unit
 ) {
+    val uiState by viewModel.uiState.collectAsState()
     var showLogoutConfirm by remember { mutableStateOf(false) }
 
     val administration = listOf(
@@ -59,6 +66,17 @@ fun SettingsPage(
             title = "User Management",
             subtitle = "Manage clients and delivery users",
             onClick = onUserManagementClick
+        ),
+        SettingsItem(
+            icon = Icons.Outlined.AutoAwesome,
+            title = "Custom requests",
+            subtitle = when (uiState.pendingCustomRequests) {
+                0 -> "Review and quote custom bag requests"
+                1 -> "1 new request waiting for a quote"
+                else -> "${uiState.pendingCustomRequests} new requests waiting for a quote"
+            },
+            badgeCount = uiState.pendingCustomRequests,
+            onClick = onCustomRequestsClick
         ),
         SettingsItem(
             icon = Icons.Outlined.ViewCarousel,
@@ -102,7 +120,6 @@ fun SettingsPage(
             title = "Log out?",
             message = "You'll need to sign in again to access your account.",
             confirmLabel = "Log out",
-            confirmColor = AppColors.ErrorRed,
             onConfirm = {
                 showLogoutConfirm = false
                 FirebaseAuth.getInstance().signOut()
@@ -175,6 +192,13 @@ private fun SettingsRow(item: SettingsItem) {
                 color = AppColors.TextMuted,
                 fontSize = 12.sp
             )
+        }
+
+        if (item.badgeCount > 0) {
+            Badge(containerColor = AppColors.Terracotta) {
+                Text("${item.badgeCount}", color = AppColors.OnTerracotta, fontSize = 11.sp)
+            }
+            Spacer(modifier = Modifier.size(6.dp))
         }
 
         Icon(

@@ -121,7 +121,6 @@ fun OrderDetailsPage(
             title = "Cancel this order?",
             message = "We haven't started on it yet, so you can still cancel. Let us know why (optional).",
             confirmLabel = if (uiState.isCancelling) "Cancelling…" else "Cancel order",
-            confirmColor = AppColors.Cancelled,
             inputValue = uiState.cancelReason,
             inputPlaceholder = "Reason for cancelling",
             onInputChange = viewModel::onCancelReasonChange,

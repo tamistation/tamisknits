@@ -50,6 +50,9 @@ sealed interface ClientRoute {
     data object CustomRequests : ClientRoute
 
     @Serializable
+    data class CustomRequestDetails(val requestId: String) : ClientRoute
+
+    @Serializable
     data object SupportTickets : ClientRoute
 
     @Serializable

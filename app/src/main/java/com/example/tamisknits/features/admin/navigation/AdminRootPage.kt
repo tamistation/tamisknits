@@ -14,6 +14,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.tamisknits.features.admin.customrequests.details.CustomRequestAdminDetailsPage
+import com.example.tamisknits.features.admin.customrequests.list.CustomRequestsAdminPage
 import com.example.tamisknits.features.admin.homecarousel.HomeCarouselPage
 import com.example.tamisknits.features.admin.orders.OrderManagementPage
 import com.example.tamisknits.features.admin.ordersummary.OrderSummaryPage
@@ -150,15 +152,34 @@ fun AdminRootPage(onLoggedOut: () -> Unit) {
 
                 composable<AdminRoute.Settings> {
                     SettingsPage(
+                        viewModel = hiltViewModel(),
                         onUserManagementClick = {
                             innerNavController.navigate(
                                 AdminRoute.UserManagement
                             )
                         },
+                        onCustomRequestsClick = {
+                            innerNavController.navigate(AdminRoute.CustomRequests)
+                        },
                         onHomeCarouselClick = {
                             innerNavController.navigate(AdminRoute.HomeCarousel)
                         },
                         onLoggedOut = onLoggedOut
+                    )
+                }
+                composable<AdminRoute.CustomRequests> {
+                    CustomRequestsAdminPage(
+                        viewModel = hiltViewModel(),
+                        onRequestClick = { requestId ->
+                            innerNavController.navigate(AdminRoute.CustomRequestDetails(requestId))
+                        },
+                        onBackClick = { innerNavController.popBackStack() }
+                    )
+                }
+                composable<AdminRoute.CustomRequestDetails> {
+                    CustomRequestAdminDetailsPage(
+                        viewModel = hiltViewModel(),
+                        onBackClick = { innerNavController.popBackStack() }
                     )
                 }
                 composable<AdminRoute.HomeCarousel> {

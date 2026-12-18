@@ -514,7 +514,6 @@ fun CancelOrderDialog(
         title = "Cancel order?",
         message = "This can't be undone. Please provide a reason so the client knows why.",
         confirmLabel = "Yes, cancel order",
-        confirmColor = AppColors.Cancelled,
         inputValue = uiState.cancelReason,
         inputPlaceholder = "Reason for cancellation…",
         onInputChange = onReasonChange,

@@ -176,7 +176,6 @@ fun ProductManagementUI(
             title = "Delete Product",
             message = "Are you sure you want to delete this product?",
             confirmLabel = "Delete",
-            confirmColor = AppColors.Terracotta,
             onConfirm = onConfirmDelete,
             onDismiss = onDismissDeleteDialog
         )

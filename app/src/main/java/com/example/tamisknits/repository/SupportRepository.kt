@@ -1,5 +1,6 @@
 package com.example.tamisknits.repository
 
+import com.example.tamisknits.models.ClientCustomizationRequest
 import com.example.tamisknits.models.CustomizationRequest
 import com.example.tamisknits.models.SupportTickets
 import com.example.tamisknits.models.TicketMessage
@@ -99,28 +100,47 @@ class SupportRepository(
             .addOnFailureListener { onFailure(it.message ?: "Failed to add request") }
     }
 
-    // get all requests
-    fun getCustomizationRequests(): Flow<List<CustomizationRequest>> = callbackFlow {
+    // get all requests, newest first (same mapper as the client side, so every field loads)
+    fun getCustomizationRequests(): Flow<Result<List<ClientCustomizationRequest>>> = callbackFlow {
         val listener = firestore.collection("CustomizationRequests")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    trySend(emptyList()); return@addSnapshotListener
+                    trySend(Result.failure(error)); return@addSnapshotListener
                 }
-                val list = snapshot?.documents?.map { doc ->
-                    CustomizationRequest(
-                        requestId = doc.id,
-                        clientId = doc.getString("clientId") ?: "",
-                        adminId = doc.getString("adminId") ?: "",
-                        productId = doc.getString("productId") ?: "",
-                        details = doc.getString("details") ?: "",
-                        colorPreference = doc.getString("colorPreference") ?: "",
-                        sizePreference = doc.getString("sizePreference") ?: "",
-                        status = doc.getString("status") ?: "pending"
-                    )
-                } ?: emptyList()
-                trySend(list)
+                val list = snapshot?.documents
+                    ?.map { it.toClientCustomizationRequest() }
+                    ?.sortedByDescending { it.createdAt }
+                    ?: emptyList()
+                trySend(Result.success(list))
             }
         awaitClose { listener.remove() }
+    }
+
+    // live single request (null when it doesn't exist / was deleted)
+    fun getCustomizationRequest(requestId: String): Flow<Result<ClientCustomizationRequest?>> =
+        callbackFlow {
+            val listener = firestore.collection("CustomizationRequests").document(requestId)
+                .addSnapshotListener { doc, error ->
+                    if (error != null) {
+                        trySend(Result.failure(error)); return@addSnapshotListener
+                    }
+                    trySend(Result.success(doc?.takeIf { it.exists() }
+                        ?.toClientCustomizationRequest()))
+                }
+            awaitClose { listener.remove() }
+        }
+
+    // admin edit of any request fields; updatedAt is always set by the server
+    fun updateCustomizationRequest(
+        requestId: String,
+        updates: Map<String, Any>,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        firestore.collection("CustomizationRequests").document(requestId)
+            .update(updates + ("updatedAt" to FieldValue.serverTimestamp()))
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onFailure(it.message ?: "Failed to update request") }
     }
 
     // edit request status
@@ -129,12 +149,7 @@ class SupportRepository(
         newStatus: String,
         onSuccess: () -> Unit,
         onFailure: (String) -> Unit
-    ) {
-        firestore.collection("CustomizationRequests").document(requestId)
-            .update("status", newStatus)
-            .addOnSuccessListener { onSuccess() }
-            .addOnFailureListener { onFailure(it.message ?: "Failed to update request") }
-    }
+    ) = updateCustomizationRequest(requestId, mapOf("status" to newStatus), onSuccess, onFailure)
 
     // delete request
     fun deleteCustomizationRequest(

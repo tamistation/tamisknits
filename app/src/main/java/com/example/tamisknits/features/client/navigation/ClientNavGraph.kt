@@ -24,6 +24,7 @@ import com.example.tamisknits.features.client.cart.CartPage
 import com.example.tamisknits.features.client.catalog.CatalogPage
 import com.example.tamisknits.features.client.checkout.CheckoutPage
 import com.example.tamisknits.features.client.checkout.OrderPlacedPage
+import com.example.tamisknits.features.client.customization.details.CustomRequestDetailsPage
 import com.example.tamisknits.features.client.customization.list.CustomRequestsPage
 import com.example.tamisknits.features.client.customization.request.CustomRequestPage
 import com.example.tamisknits.features.client.favorites.FavoritesPage
@@ -239,7 +240,15 @@ fun ClientNavGraph(
             CustomRequestsPage(
                 viewModel = hiltViewModel(),
                 onBack = navController::popBackSafely,
-                onNewRequest = { navController.navigate(ClientRoute.RequestCustomBag()) }
+                onNewRequest = { navController.navigate(ClientRoute.RequestCustomBag()) },
+                onRequestClick = { navController.navigate(ClientRoute.CustomRequestDetails(it)) }
+            )
+        }
+
+        composable<ClientRoute.CustomRequestDetails> {
+            CustomRequestDetailsPage(
+                viewModel = hiltViewModel(),
+                onBack = navController::popBackSafely
             )
         }
 

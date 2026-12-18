@@ -42,6 +42,12 @@ sealed interface AdminRoute {
 
     @Serializable
     data object HomeCarousel : AdminRoute
+
+    @Serializable
+    data object CustomRequests : AdminRoute
+
+    @Serializable
+    data class CustomRequestDetails(val requestId: String) : AdminRoute
 }
 
 val NavBackStackEntry.currentAdminRoute: AdminRoute?
@@ -58,5 +64,7 @@ val NavBackStackEntry.currentAdminRoute: AdminRoute?
         destination.hasRoute<AdminRoute.UserManagement>() -> toRoute<AdminRoute.UserManagement>()
         destination.hasRoute<AdminRoute.UserDetails>() -> toRoute<AdminRoute.UserDetails>()
         destination.hasRoute<AdminRoute.HomeCarousel>() -> toRoute<AdminRoute.HomeCarousel>()
+        destination.hasRoute<AdminRoute.CustomRequests>() -> toRoute<AdminRoute.CustomRequests>()
+        destination.hasRoute<AdminRoute.CustomRequestDetails>() -> toRoute<AdminRoute.CustomRequestDetails>()
         else -> null
     }

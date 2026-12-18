@@ -207,7 +207,6 @@ fun ProfilePage(
             title = "Log out?",
             message = "You'll need to sign in again to see your orders and favourites.",
             confirmLabel = "Log out",
-            confirmColor = AppColors.Cancelled,
             onConfirm = { viewModel.logout(onLoggedOut) },
             onDismiss = { viewModel.showLogoutDialog(false) }
         )

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tamisknits.dialogs.ConfirmationDialog
+import com.example.tamisknits.dialogs.ConfirmationStyle
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.theme.Fraunces
 import com.example.tamisknits.ui.components.PageHeader
@@ -58,6 +59,8 @@ fun AddDeliveryPage(
                     "Email: ${uiState.createdEmail}\n" +
                     "Temporary password: $temporaryPassword",
             confirmLabel = if (passwordCopied) "Copied" else "Copy password",
+            style = ConfirmationStyle.Positive,
+            dismissLabel = "Done",
             onConfirm = {
                 clipboardManager.setText(AnnotatedString(temporaryPassword))
                 passwordCopied = true
