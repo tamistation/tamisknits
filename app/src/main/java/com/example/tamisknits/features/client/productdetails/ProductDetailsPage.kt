@@ -72,6 +72,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.tamisknits.features.client.common.ClientFormat
+import com.example.tamisknits.features.client.guest.LocalGuestGate
 import com.example.tamisknits.features.client.ui.components.ClientImage
 import com.example.tamisknits.features.client.ui.components.FavoriteButton
 import com.example.tamisknits.features.client.ui.components.ProductCard
@@ -100,10 +101,10 @@ import com.example.tamisknits.ui.components.SecondaryButton
 import com.example.tamisknits.ui.components.SectionHeader
 import com.example.tamisknits.ui.components.ShimmerBox
 import com.example.tamisknits.ui.components.readableWidth
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.launch
 
 private const val VISIBLE_REVIEWS = 3
 
@@ -120,6 +121,7 @@ fun ProductDetailsPage(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val guestGate = LocalGuestGate.current
     MessageEffect(uiState.message, snackbarHostState, viewModel::consumeMessage)
 
     LaunchedEffect(uiState.addToCartStatus) {
@@ -140,7 +142,9 @@ fun ProductDetailsPage(
         bottomBar = {
             val product = uiState.product
             AnimatedVisibility(visible = product != null, enter = fadeIn(), exit = fadeOut()) {
-                if (product != null) AddToCartBar(uiState, viewModel::addToCart)
+                if (product != null) {
+                    AddToCartBar(uiState) { guestGate.requireAccount(viewModel::addToCart) }
+                }
             }
         }
     ) { padding ->
@@ -190,7 +194,7 @@ fun ProductDetailsPage(
                 if (uiState.product != null) {
                     FavoriteButton(
                         isFavorite = uiState.isFavorite,
-                        onToggle = viewModel::toggleFavorite,
+                        onToggle = { guestGate.requireAccount(viewModel::toggleFavorite) },
                         buttonSize = 42.dp
                     )
                 }
@@ -222,6 +226,7 @@ private fun DetailsContent(
     onRequestCustom: (String) -> Unit
 ) {
     val product = uiState.product ?: return
+    val guestGate = LocalGuestGate.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var showAllReviews by remember { mutableStateOf(false) }
@@ -381,7 +386,7 @@ private fun DetailsContent(
                             Text("No reviews yet. Be the first!", style = AppTextStyles.Caption)
                         }
                     }
-                    TextButton(onClick = viewModel::openReviewEditor) {
+                    TextButton(onClick = { guestGate.requireAccount(viewModel::openReviewEditor) }) {
                         Text(
                             if (uiState.myReview != null) "Edit your review" else "Write a review",
                             style = AppTextStyles.LabelSmall.copy(color = AppColors.Terracotta)
@@ -432,7 +437,13 @@ private fun DetailsContent(
                                 product = related,
                                 isFavorite = related.productId in uiState.relatedFavoriteIds,
                                 onClick = { onProductClick(related.productId) },
-                                onToggleFavorite = { viewModel.toggleRelatedFavorite(related.productId) },
+                                onToggleFavorite = {
+                                    guestGate.requireAccount {
+                                        viewModel.toggleRelatedFavorite(
+                                            related.productId
+                                        )
+                                    }
+                                },
                                 modifier = Modifier.width(150.dp)
                             )
                         }

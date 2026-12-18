@@ -3,6 +3,7 @@ package com.example.tamisknits.repository
 import com.example.tamisknits.models.Cart
 import com.example.tamisknits.models.Delivery
 import com.example.tamisknits.models.OrderStatusConfig
+import com.example.tamisknits.models.OrderStatuses
 import com.example.tamisknits.models.Orders
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -129,7 +130,11 @@ class OrderRepository(
                         status = doc.getString("status") ?: "pending",
                         shippingAddress = (doc.get("shippingAddress") as? Map<String, String>)
                             ?: emptyMap(),
-                        isCustomOrder = doc.getBoolean("isCustomOrder") ?: false
+                        isCustomOrder = doc.getBoolean("isCustomOrder") ?: false,
+                        deliveryIssue = doc.getString("deliveryIssue") ?: "",
+                        createdAt = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+                        updatedAt = doc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
+                        deliveredAt = doc.getTimestamp("deliveredAt")?.toDate()?.time ?: 0L
                     )
                 } ?: emptyList()
                 trySend(list)
@@ -195,7 +200,17 @@ class OrderRepository(
         onFailure: (String) -> Unit
     ) {
         firestore.collection("Orders").document(orderId)
-            .update(mapOf("status" to newStatus, "updatedAt" to FieldValue.serverTimestamp()))
+            .update(
+                buildMap<String, Any> {
+                    put("status", newStatus)
+                    put("updatedAt", FieldValue.serverTimestamp())
+                    // Same field the driver app sets, so revenue is dated by delivery either way.
+                    if (newStatus == OrderStatuses.DELIVERED) put(
+                        "deliveredAt",
+                        FieldValue.serverTimestamp()
+                    )
+                }
+            )
             .addOnSuccessListener { onSuccess() }
             .addOnFailureListener { onFailure(it.message ?: "Failed to update order") }
     }

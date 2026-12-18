@@ -114,7 +114,9 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    contentColor: Color = AppColors.Terracotta
+    contentColor: Color = AppColors.Terracotta,
+    // null = the default soft border
+    border: BorderStroke? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     OutlinedButton(
@@ -124,7 +126,8 @@ fun SecondaryButton(
             .pressScale(interactionSource)
             .height(AppDimens.ButtonHeight),
         shape = AppShapes.Button,
-        border = BorderStroke(1.2.dp, contentColor.copy(alpha = if (enabled) 0.35f else 0.15f)),
+        border = border
+            ?: BorderStroke(1.2.dp, contentColor.copy(alpha = if (enabled) 0.35f else 0.15f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
         contentPadding = PaddingValues(horizontal = 20.dp),
         interactionSource = interactionSource

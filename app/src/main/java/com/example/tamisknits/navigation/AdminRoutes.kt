@@ -9,6 +9,9 @@ import kotlinx.serialization.Serializable
 sealed interface AdminRoute {
     //closed list
     @Serializable
+    data object Dashboard : AdminRoute
+
+    @Serializable
     data object Orders : AdminRoute
     @Serializable
     data object Support : AdminRoute
@@ -42,11 +45,18 @@ sealed interface AdminRoute {
 
     @Serializable
     data object HomeCarousel : AdminRoute
+
+    @Serializable
+    data object CustomRequests : AdminRoute
+
+    @Serializable
+    data class CustomRequestDetails(val requestId: String) : AdminRoute
 }
 
 val NavBackStackEntry.currentAdminRoute: AdminRoute?
     @SuppressLint("RestrictedApi")
     get() = when {
+        destination.hasRoute<AdminRoute.Dashboard>() -> toRoute<AdminRoute.Dashboard>()
         destination.hasRoute<AdminRoute.Orders>() -> toRoute<AdminRoute.Orders>()
         destination.hasRoute<AdminRoute.Products>() -> toRoute<AdminRoute.Products>()
         destination.hasRoute<AdminRoute.AddProduct>() -> toRoute<AdminRoute.AddProduct>()
@@ -58,5 +68,7 @@ val NavBackStackEntry.currentAdminRoute: AdminRoute?
         destination.hasRoute<AdminRoute.UserManagement>() -> toRoute<AdminRoute.UserManagement>()
         destination.hasRoute<AdminRoute.UserDetails>() -> toRoute<AdminRoute.UserDetails>()
         destination.hasRoute<AdminRoute.HomeCarousel>() -> toRoute<AdminRoute.HomeCarousel>()
+        destination.hasRoute<AdminRoute.CustomRequests>() -> toRoute<AdminRoute.CustomRequests>()
+        destination.hasRoute<AdminRoute.CustomRequestDetails>() -> toRoute<AdminRoute.CustomRequestDetails>()
         else -> null
     }

@@ -14,6 +14,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.tamisknits.features.admin.customrequests.details.CustomRequestAdminDetailsPage
+import com.example.tamisknits.features.admin.customrequests.list.CustomRequestsAdminPage
+import com.example.tamisknits.features.admin.dashboard.DashboardPage
 import com.example.tamisknits.features.admin.homecarousel.HomeCarouselPage
 import com.example.tamisknits.features.admin.orders.OrderManagementPage
 import com.example.tamisknits.features.admin.ordersummary.OrderSummaryPage
@@ -37,7 +40,8 @@ fun AdminRootPage(onLoggedOut: () -> Unit) {
     val innerNavController: NavHostController = rememberNavController()
     val backStackEntry by innerNavController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.currentAdminRoute
-    val isTopLevel = currentRoute is AdminRoute.Orders ||
+    val isTopLevel = currentRoute is AdminRoute.Dashboard ||
+            currentRoute is AdminRoute.Orders ||
             currentRoute is AdminRoute.Products ||
             currentRoute is AdminRoute.Support ||
             currentRoute is AdminRoute.Settings
@@ -65,8 +69,47 @@ fun AdminRootPage(onLoggedOut: () -> Unit) {
             .padding(innerPadding)) {
             NavHost(
                 navController = innerNavController,
-                startDestination = AdminRoute.Orders,
+                startDestination = AdminRoute.Dashboard,
             ) {
+                composable<AdminRoute.Dashboard> {
+                    // Tab destinations switch tabs exactly like the bottom bar does.
+                    DashboardPage(
+                        viewModel = hiltViewModel(),
+                        onOpenOrders = {
+                            innerNavController.navigate(AdminRoute.Orders) {
+                                popUpTo(innerNavController.graph.startDestinationId) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onOpenSupport = {
+                            innerNavController.navigate(AdminRoute.Support) {
+                                popUpTo(innerNavController.graph.startDestinationId) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onOpenProducts = {
+                            innerNavController.navigate(AdminRoute.Products) {
+                                popUpTo(innerNavController.graph.startDestinationId) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onOpenCustomRequests = {
+                            innerNavController.navigate(AdminRoute.CustomRequests)
+                        },
+                        onEditProduct = { productId ->
+                            innerNavController.navigate(AdminRoute.EditProduct(productId))
+                        }
+                    )
+                }
                 composable<AdminRoute.Orders> {
                     OrderManagementPage(
                         viewModel = hiltViewModel(),
@@ -150,15 +193,34 @@ fun AdminRootPage(onLoggedOut: () -> Unit) {
 
                 composable<AdminRoute.Settings> {
                     SettingsPage(
+                        viewModel = hiltViewModel(),
                         onUserManagementClick = {
                             innerNavController.navigate(
                                 AdminRoute.UserManagement
                             )
                         },
+                        onCustomRequestsClick = {
+                            innerNavController.navigate(AdminRoute.CustomRequests)
+                        },
                         onHomeCarouselClick = {
                             innerNavController.navigate(AdminRoute.HomeCarousel)
                         },
                         onLoggedOut = onLoggedOut
+                    )
+                }
+                composable<AdminRoute.CustomRequests> {
+                    CustomRequestsAdminPage(
+                        viewModel = hiltViewModel(),
+                        onRequestClick = { requestId ->
+                            innerNavController.navigate(AdminRoute.CustomRequestDetails(requestId))
+                        },
+                        onBackClick = { innerNavController.popBackStack() }
+                    )
+                }
+                composable<AdminRoute.CustomRequestDetails> {
+                    CustomRequestAdminDetailsPage(
+                        viewModel = hiltViewModel(),
+                        onBackClick = { innerNavController.popBackStack() }
                     )
                 }
                 composable<AdminRoute.HomeCarousel> {

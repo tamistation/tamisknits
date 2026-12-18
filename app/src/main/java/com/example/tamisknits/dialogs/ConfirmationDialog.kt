@@ -12,13 +12,17 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tamisknits.theme.AppColors
-import com.example.tamisknits.theme.AppColors.CancelButtonBackground
+
+// Destructive: for cancel / delete / log out. "Go back" is the solid, safe choice; confirm is pale.
+// Positive: for accept / confirm / complete. Confirm is the solid primary button; dismiss is a text button.
+enum class ConfirmationStyle { Destructive, Positive }
 
 //this is a reusable popup dialogue
 //instead of writing one everytime
@@ -28,7 +32,8 @@ fun ConfirmationDialog(// those are the parameter for this function
     title: String,
     message: String,
     confirmLabel: String,
-    confirmColor: androidx.compose.ui.graphics.Color = CancelButtonBackground,
+    style: ConfirmationStyle = ConfirmationStyle.Destructive,
+    dismissLabel: String = "Go back",
     inputValue: String? = null,
     inputPlaceholder: String = "",
     onInputChange: ((String) -> Unit)? = null,
@@ -69,36 +74,49 @@ fun ConfirmationDialog(// those are the parameter for this function
             }
         },
 
-
         confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = confirmEnabled,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppColors.CancelButtonBackground,
-                    disabledContainerColor = AppColors.CancelButtonBackground.copy(alpha = 0.4f)
-                ),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(
-                    confirmLabel,
-                    color = AppColors.Terracotta
-                )
+            when (style) {
+                ConfirmationStyle.Destructive -> Button(
+                    onClick = onConfirm,
+                    enabled = confirmEnabled,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppColors.CancelButtonBackground,
+                        disabledContainerColor = AppColors.CancelButtonBackground.copy(alpha = 0.4f)
+                    ),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(confirmLabel, color = AppColors.Terracotta)
+                }
+
+                ConfirmationStyle.Positive -> Button(
+                    onClick = onConfirm,
+                    enabled = confirmEnabled,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppColors.Terracotta,
+                        contentColor = AppColors.OnTerracotta,
+                        disabledContainerColor = AppColors.Terracotta.copy(alpha = 0.4f),
+                        disabledContentColor = AppColors.OnTerracotta
+                    ),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(confirmLabel, color = AppColors.OnTerracotta)
+                }
             }
         },
 
         dismissButton = {
-            Button(
-                onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppColors.Terracotta
-                ),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(
-                    "Go back",
-                    color = AppColors.Surface
-                )
+            when (style) {
+                ConfirmationStyle.Destructive -> Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.Terracotta),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(dismissLabel, color = AppColors.Surface)
+                }
+
+                ConfirmationStyle.Positive -> TextButton(onClick = onDismiss) {
+                    Text(dismissLabel, color = AppColors.TextSecondary)
+                }
             }
         }
     )

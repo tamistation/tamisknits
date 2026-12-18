@@ -1,6 +1,7 @@
 package com.example.tamisknits.theme
 
 import androidx.compose.ui.graphics.Color
+import com.example.tamisknits.models.CustomizationStatuses
 
 object AppColors {
     val Cream = Color(0xFFFDFBF9)
@@ -42,6 +43,7 @@ object AppColors {
     val TextSecondary = Color(0xFF6B5560)
     val PendingSoft = Color(0xFFF8EFDC)
     val DeliveredSoft = Color(0xFFE6F2EC)
+    val DeliveredDeep = Color(0xFF2F6A4D)
     val ShimmerBase = Color(0xFFF4ECEA)
     val ShimmerHighlight = Color(0xFFFCF8F7)
     val PlaceholderBottom = Color(0xFFEAD2CF)
@@ -54,7 +56,7 @@ object AppColors {
     val BrandBurgundyLight = Color(0xFF7A2E35)
     val BrandBurgundyDeep = Color(0xFF26070A)
     val OnBrand = Color.White
-
+
     fun orderStatusColor(status: String): Color = when (status) {
         "pending" -> Pending
         "confirmed", "shipped", "in_transit" -> Active
@@ -68,6 +70,15 @@ object AppColors {
         "approved", "accepted", "active", "in_progress" -> Active
         "completed", "done" -> Delivered
         "rejected", "declined", "cancelled" -> Cancelled
+        else -> TextMuted
+    }
+
+    fun customizationStatusColor(status: String): Color = when (status) {
+        CustomizationStatuses.PENDING -> Pending
+        CustomizationStatuses.QUOTED -> MarigoldGold
+        CustomizationStatuses.ACCEPTED, CustomizationStatuses.IN_PROGRESS -> Active
+        CustomizationStatuses.COMPLETED -> Delivered
+        CustomizationStatuses.DECLINED, CustomizationStatuses.REJECTED -> Cancelled
         else -> TextMuted
     }
 

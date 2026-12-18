@@ -14,5 +14,9 @@ data class Orders(
     val shippingAddress: Map<String, String> = emptyMap(),
     val isCustomOrder: Boolean = false,
     // Set by the assigned driver when a delivery runs into trouble; an admin clears it.
-    val deliveryIssue: String = ""
+    val deliveryIssue: String = "",
+    // Timestamps in millis (0 = not set). deliveredAt is set when the order is marked delivered.
+    val createdAt: Long = 0L,
+    val updatedAt: Long = 0L,
+    val deliveredAt: Long = 0L
 )

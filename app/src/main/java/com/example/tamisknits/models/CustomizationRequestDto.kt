@@ -9,5 +9,16 @@ data class CustomizationRequest(
     val details: String = "",
     val colorPreference: String = "",
     val sizePreference: String = "",
-    val status: String = "pending"
+    val status: String = CustomizationStatuses.PENDING,
+    // Set by the admin when quoting / rejecting
+    val quotedPrice: Double = 0.0,
+    val estimatedDays: Int = 0,
+    val adminNote: String = "",
+    // Timestamps (millis, 0 = not set)
+    val updatedAt: Long = 0L,
+    val respondedAt: Long = 0L,
+    val quotedAt: Long = 0L,
+    val rejectedAt: Long = 0L,
+    val startedAt: Long = 0L,
+    val completedAt: Long = 0L
 )

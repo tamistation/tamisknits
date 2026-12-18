@@ -15,6 +15,12 @@ class ClientCartRepository(
 
     fun getCart(clientId: String): Flow<ClientResult<List<CartLine>>> = callbackFlow {
         trySend(ClientResult.Loading)
+        // Signed-out guests have no uid: answer empty instead of starting a listener the rules reject.
+        if (clientId.isBlank()) {
+            trySend(ClientResult.Success(emptyList()))
+            close()
+            return@callbackFlow
+        }
         val listener = firestore.collection("Cart")
             .whereEqualTo("clientId", clientId)
             .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->

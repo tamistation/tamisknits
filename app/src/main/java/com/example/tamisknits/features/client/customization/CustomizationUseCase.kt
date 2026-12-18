@@ -18,6 +18,16 @@ class CustomizationUseCase @Inject constructor(
     fun getRequests(clientId: String): Flow<ClientResult<List<ClientCustomizationRequest>>> =
         customizationRepository.getRequests(clientId)
 
+    fun getRequest(requestId: String): Flow<ClientResult<ClientCustomizationRequest?>> =
+        customizationRepository.getRequest(requestId)
+
+    fun respondToQuote(
+        requestId: String,
+        accept: Boolean,
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) = customizationRepository.respondToQuote(requestId, accept, onSuccess, onFailure)
+
     fun getProducts(): Flow<ClientResult<List<ClientProduct>>> = productRepository.getProducts()
 
     suspend fun getProduct(productId: String): ClientProduct? {

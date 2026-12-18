@@ -76,7 +76,6 @@ fun DeliveryProfilePage(
             title = "Log out?",
             message = "You'll need to sign in again to see your deliveries.",
             confirmLabel = "Log out",
-            confirmColor = AppColors.Cancelled,
             onConfirm = { viewModel.logout(onLoggedOut) },
             onDismiss = { viewModel.showLogoutDialog(false) }
         )

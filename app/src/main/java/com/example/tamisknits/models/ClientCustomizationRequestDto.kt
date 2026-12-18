@@ -16,7 +16,4 @@ object CustomizationOptions {
         "Navy", "Terracotta", "Lilac", "White"
     )
     val sizes = listOf("Mini", "Small", "Medium", "Large")
-
-    fun statusLabel(status: String): String =
-        status.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }

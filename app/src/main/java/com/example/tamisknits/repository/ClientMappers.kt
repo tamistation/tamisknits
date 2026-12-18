@@ -7,6 +7,7 @@ import com.example.tamisknits.models.ClientOrder
 import com.example.tamisknits.models.ClientProduct
 import com.example.tamisknits.models.ClientTicket
 import com.example.tamisknits.models.CustomizationRequest
+import com.example.tamisknits.models.CustomizationStatuses
 import com.example.tamisknits.models.OrderItem
 import com.example.tamisknits.models.Orders
 import com.example.tamisknits.models.PaymentMethods
@@ -150,7 +151,16 @@ internal fun DocumentSnapshot.toClientCustomizationRequest() = ClientCustomizati
         details = getString("details") ?: "",
         colorPreference = getString("colorPreference") ?: "",
         sizePreference = getString("sizePreference") ?: "",
-        status = getString("status") ?: "pending"
+        status = getString("status") ?: CustomizationStatuses.PENDING,
+        quotedPrice = (get("quotedPrice") as? Number)?.toDouble() ?: 0.0,
+        estimatedDays = (get("estimatedDays") as? Number)?.toInt() ?: 0,
+        adminNote = getString("adminNote") ?: "",
+        updatedAt = millis("updatedAt"),
+        respondedAt = millis("respondedAt"),
+        quotedAt = millis("quotedAt"),
+        rejectedAt = millis("rejectedAt"),
+        startedAt = millis("startedAt"),
+        completedAt = millis("completedAt")
     ),
     referenceImageUrl = getString("referenceImageUrl") ?: "",
     createdAt = millis("createdAt")
