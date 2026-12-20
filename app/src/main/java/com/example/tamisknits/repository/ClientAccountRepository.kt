@@ -2,6 +2,7 @@ package com.example.tamisknits.repository
 
 import com.example.tamisknits.models.ClientResult
 import com.example.tamisknits.models.User
+import com.example.tamisknits.models.UserStatuses
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.EmailAuthProvider
@@ -48,7 +49,7 @@ class ClientAccountRepository(
                         name = doc.getString("name") ?: "",
                         email = doc.getString("email") ?: "",
                         phone = doc.getString("phone") ?: "",
-                        status = doc.getString("status") ?: "active"
+                        status = doc.getString("status") ?: UserStatuses.ACTIVE
                     )
                 }
                 trySend(ClientResult.Success(user, document?.metadata?.isFromCache == true))

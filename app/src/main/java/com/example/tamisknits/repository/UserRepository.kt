@@ -2,6 +2,7 @@ package com.example.tamisknits.repository
 
 import com.example.tamisknits.models.Permissions
 import com.example.tamisknits.models.User
+import com.example.tamisknits.models.UserStatuses
 import com.example.tamisknits.models.UserType
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -176,7 +177,7 @@ class UserRepository(
                                         email = document.getString("email") ?: "",
                                         phone = document.getString("phone") ?: "",
                                         userType = userType,
-                                        status = document.getString("status") ?: "active"
+                                        status = document.getString("status") ?: UserStatuses.ACTIVE
                                     )
                                     trySend(user)
                                 },
@@ -243,7 +244,7 @@ class UserRepository(
                                     email = doc.getString("email") ?: "",
                                     phone = doc.getString("phone") ?: "",
                                     userType = userType,
-                                    status = doc.getString("status") ?: "active"
+                                    status = doc.getString("status") ?: UserStatuses.ACTIVE
                                 )
                             )
                         },
@@ -274,7 +275,7 @@ class UserRepository(
                             email = doc.getString("email") ?: "",
                             phone = doc.getString("phone") ?: "",
                             userType = userType,
-                            status = doc.getString("status") ?: "active"
+                            status = doc.getString("status") ?: UserStatuses.ACTIVE
                         )
                     }
                     onSuccess(list)

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.tamisknits.models.User
+import com.example.tamisknits.models.UserStatuses
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.theme.Fraunces
 import com.example.tamisknits.ui.components.AppSearchBar
@@ -333,7 +334,7 @@ private fun UserCard(
 
 @Composable
 private fun StatusBadge(status: String) {
-    val isBlocked = status.equals("blocked", ignoreCase = true)
+    val isBlocked = UserStatuses.isBlocked(status)
 
     val backgroundColor = if (isBlocked) AppColors.ErrorRedSoft else AppColors.SuccessGreenSoft
     val contentColor = if (isBlocked) AppColors.ErrorRed else AppColors.SuccessGreen

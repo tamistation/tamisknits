@@ -1,9 +1,13 @@
 package com.example.tamisknits.features.authentication.login
 
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.example.tamisknits.features.authentication.components.AuthValidation
+import com.example.tamisknits.models.UserStatuses
+import com.example.tamisknits.navigation.AppRoute
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
@@ -20,9 +24,16 @@ import javax.inject.Inject
 class LoginViewModel @Inject constructor(
     private val loginUseCase: LoginUseCase,
     private val forgotPasswordUseCase: ForgotPasswordUseCase,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(LoginUiState())
+    // Kicked out because the admin blocked the account: open with the blocked message showing.
+    private val _state = MutableStateFlow(
+        LoginUiState(
+            loginError = UserStatuses.BLOCKED_MESSAGE
+                .takeIf { savedStateHandle.toRoute<AppRoute.Login>().accountBlocked }
+        )
+    )
     val state = _state.asStateFlow()
 
     private var resendTimer: Job? = null
@@ -42,7 +53,11 @@ class LoginViewModel @Inject constructor(
                 onFailure = { error ->
                     _state.value = _state.value.copy(
                         isLoggingIn = false,
-                        loginError = error.message ?: "Login failed. Please try again.",
+                        loginError = if (error is AccountBlockedException) {
+                            UserStatuses.BLOCKED_MESSAGE
+                        } else {
+                            error.message ?: "Login failed. Please try again."
+                        },
                     )
                 }
             )
