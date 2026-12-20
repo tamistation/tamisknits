@@ -3,8 +3,12 @@ package com.example.tamisknits.repository
 import com.example.tamisknits.models.ClientProduct
 import com.example.tamisknits.models.ClientResult
 import com.example.tamisknits.models.HomeCarousel
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -59,5 +63,32 @@ class ClientProductRepository(
                 trySend(ClientResult.Success(product, document?.metadata?.isFromCache == true))
             }
         awaitClose { listener.remove() }
+    }
+
+    // One-off read straight from the server (never the cache), keyed by productId. Products that
+    // no longer exist are simply missing from the map. whereIn takes at most 30 ids per query.
+    fun getProductsOnce(
+        productIds: List<String>,
+        onSuccess: (Map<String, ClientProduct>) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val ids = productIds.filter { it.isNotBlank() }.distinct()
+        if (ids.isEmpty()) {
+            onSuccess(emptyMap()); return
+        }
+        val queries = ids.chunked(30).map { chunk ->
+            firestore.collection("Products")
+                .whereIn(FieldPath.documentId(), chunk)
+                .get(Source.SERVER)
+        }
+        Tasks.whenAllSuccess<QuerySnapshot>(queries)
+            .addOnSuccessListener { snapshots ->
+                onSuccess(
+                    snapshots.flatMap { it.documents }
+                        .map { it.toClientProduct() }
+                        .associateBy { it.productId }
+                )
+            }
+            .addOnFailureListener { onFailure(it.message ?: "Couldn't check stock") }
     }
 }

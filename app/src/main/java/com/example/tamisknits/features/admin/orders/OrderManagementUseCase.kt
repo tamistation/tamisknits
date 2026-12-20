@@ -26,15 +26,17 @@ class OrderManagementUseCase @Inject constructor(
         items: List<Map<String, Any>>
     ) = orderSummaryUseCase.getOrderItemsWithProductInfo(items)
 
+    // Also takes / returns product stock when an order is confirmed, sent back or cancelled.
     fun updateOrderStatus(
         orderId: String,
         newStatus: String,
         onSuccess: () -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        onStockShortage: (String) -> Unit = onFailure
     ) {
         repository.updateOrderStatus(
             orderId, newStatus, onSuccess,
-            onFailure
+            onFailure, onStockShortage
         )
         // and sent to repo to update
     }

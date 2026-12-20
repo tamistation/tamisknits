@@ -7,6 +7,7 @@ import com.example.tamisknits.models.OrderStatuses
 import com.example.tamisknits.models.Orders
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -122,26 +123,7 @@ class OrderRepository(
                 if (error != null) {
                     trySend(emptyList()); return@addSnapshotListener
                 }
-                val list = snapshot?.documents?.map { doc ->
-                    Orders(
-                        orderId = doc.id,
-                        clientId = doc.getString("clientId") ?: "",
-                        deliveryId = doc.getString("deliveryId") ?: "",
-                        items = (doc.get("items") as? List<Map<String, Any>>) ?: emptyList(),
-                        totalPrice = doc.getDouble("totalPrice") ?: 0.0,
-                        status = doc.getString("status") ?: "pending",
-                        shippingAddress = (doc.get("shippingAddress") as? Map<String, String>)
-                            ?: emptyMap(),
-                        isCustomOrder = doc.getBoolean("isCustomOrder") ?: false,
-                        deliveryIssue = doc.getString("deliveryIssue") ?: "",
-                        promoCode = doc.getString("promoCode") ?: "",
-                        discountPercentage = (doc.get("discountPercentage") as? Number)?.toDouble()
-                            ?: 0.0,
-                        createdAt = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
-                        updatedAt = doc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
-                        deliveredAt = doc.getTimestamp("deliveredAt")?.toDate()?.time ?: 0L
-                    )
-                } ?: emptyList()
+                val list = snapshot?.documents?.map { it.toOrders() } ?: emptyList()
                 trySend(list)
             }
         awaitClose { listener.remove() }
@@ -156,12 +138,7 @@ class OrderRepository(
             .get()
             .addOnSuccessListener { doc ->
                 if (doc.exists()) {
-                    val order = doc.toObject(Orders::class.java)?.copy(orderId = doc.id)
-                    if (order != null) {
-                        onSuccess(order)
-                    } else {
-                        onFailure("Failed to parse order")
-                    }
+                    onSuccess(doc.toOrders())
                 } else {
                     onFailure("Order not found")
                 }
@@ -179,48 +156,83 @@ class OrderRepository(
             .whereEqualTo("clientId", clientId)
             .get()
             .addOnSuccessListener { snapshot ->
-                val list = snapshot.documents.map { doc ->
-                    Orders(
-                        orderId = doc.id,
-                        clientId = doc.getString("clientId") ?: "",
-                        deliveryId = doc.getString("deliveryId") ?: "",
-                        items = (doc.get("items") as? List<Map<String, Any>>) ?: emptyList(),
-                        totalPrice = doc.getDouble("totalPrice") ?: 0.0,
-                        status = doc.getString("status") ?: "pending",
-                        shippingAddress = (doc.get("shippingAddress") as? Map<String, String>)
-                            ?: emptyMap(),
-                        isCustomOrder = doc.getBoolean("isCustomOrder") ?: false,
-                        promoCode = doc.getString("promoCode") ?: "",
-                        discountPercentage = (doc.get("discountPercentage") as? Number)?.toDouble()
-                            ?: 0.0
-                    )
-                }
+                val list = snapshot.documents.map { it.toOrders() }
                 onSuccess(list)
             }
             .addOnFailureListener { onFailure(it.message ?: "Failed to get orders") }
     }
 
     // edit order status
+    // Every admin status change comes through here. It runs as one transaction so stock and status
+    // always change together: confirming (pending -> confirmed) takes the ordered quantities out
+    // of the product variants, going back to pending or cancelling gives them back (see
+    // OrderStock.kt). The current status is read inside the transaction, not trusted from the UI.
+    // If stock is short the transaction is aborted, nothing is written and onStockShortage gets
+    // a message naming each item.
     fun updateOrderStatus(
         orderId: String,
         newStatus: String,
         onSuccess: () -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        onStockShortage: (String) -> Unit = onFailure
     ) {
-        firestore.collection("Orders").document(orderId)
-            .update(
-                buildMap<String, Any> {
-                    put("status", newStatus)
-                    put("updatedAt", FieldValue.serverTimestamp())
-                    // Same field the driver app sets, so revenue is dated by delivery either way.
-                    if (newStatus == OrderStatuses.DELIVERED) put(
-                        "deliveredAt",
-                        FieldValue.serverTimestamp()
-                    )
-                }
+        val orderRef = firestore.collection("Orders").document(orderId)
+        firestore.runTransaction { transaction ->
+            val order = transaction.get(orderRef)
+            if (!order.exists()) {
+                throw FirebaseFirestoreException(
+                    "This order no longer exists",
+                    FirebaseFirestoreException.Code.NOT_FOUND
+                )
+            }
+
+            val action = stockActionFor(
+                fromStatus = order.getString("status") ?: OrderStatuses.PENDING,
+                toStatus = newStatus,
+                isCustomOrder = order.getBoolean("isCustomOrder") ?: false,
+                stockDeducted = order.getBoolean("stockDeducted") ?: false
             )
+
+            // All reads happen before any write, as transactions require.
+            val lines = if (action == StockAction.NONE) emptyList() else order.stockLines()
+            val products = lines.map { it.productId }.distinct().associateWith { productId ->
+                transaction.get(firestore.collection("Products").document(productId))
+            }
+            val newVariants = when (action) {
+                StockAction.DEDUCT -> deductedVariants(lines, products)
+                StockAction.RETURN -> returnedVariants(lines, products)
+                StockAction.NONE -> emptyMap()
+            }
+
+            newVariants.forEach { (productId, variants) ->
+                transaction.update(
+                    firestore.collection("Products").document(productId),
+                    "variants",
+                    variants
+                )
+            }
+            transaction.update(orderRef, buildMap<String, Any> {
+                put("status", newStatus)
+                put("updatedAt", FieldValue.serverTimestamp())
+                // Same field the driver app sets, so revenue is dated by delivery either way.
+                if (newStatus == OrderStatuses.DELIVERED) {
+                    put("deliveredAt", FieldValue.serverTimestamp())
+                }
+                when (action) {
+                    StockAction.DEDUCT -> put("stockDeducted", true)
+                    StockAction.RETURN -> put("stockDeducted", false)
+                    StockAction.NONE -> Unit
+                }
+            })
+            null
+        }
             .addOnSuccessListener { onSuccess() }
-            .addOnFailureListener { onFailure(it.message ?: "Failed to update order") }
+            .addOnFailureListener { error ->
+                val shortage = error as? StockShortageException
+                    ?: error.cause as? StockShortageException
+                if (shortage != null) onStockShortage(shortage.message.orEmpty())
+                else onFailure(error.message ?: "Failed to update order")
+            }
     }
 
 

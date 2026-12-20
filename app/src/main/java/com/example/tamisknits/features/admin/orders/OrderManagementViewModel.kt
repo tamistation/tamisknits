@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -136,7 +137,8 @@ class OrderManagementViewModel @Inject constructor(
             orderId = orderId,
             newStatus = nextStatus,//new one
             onSuccess = {},
-            onFailure = {}
+            onFailure = { error -> onStatusChangeFailed(currentStatus, error) },
+            onStockShortage = { error -> onStockShortage(orderId, currentStatus, error) }
         )
     }
 
@@ -150,8 +152,47 @@ class OrderManagementViewModel @Inject constructor(
             orderId = orderId,
             newStatus = prevStatus,
             onSuccess = {},
-            onFailure = {}
+            onFailure = { error -> onStatusChangeFailed(currentStatus, error) }
         )
+    }
+
+    // The page switches to the new status's tab right away; on failure the order didn't move,
+    // so go back to the tab it is still in.
+    private fun tabFor(status: String): OrderTab? {
+        val config = statusConfigFlow.value
+        return when (status) {
+            in config.pending -> OrderTab.PENDING
+            in config.active -> OrderTab.ACTIVE
+            in config.previous -> OrderTab.PREVIOUS
+            else -> null
+        }
+    }
+
+    private fun onStatusChangeFailed(currentStatus: String, error: String) {
+        _uiState.update {
+            it.copy(
+                message = "Couldn't update the order: $error",
+                selectedTab = tabFor(currentStatus) ?: it.selectedTab
+            )
+        }
+    }
+
+    private fun onStockShortage(orderId: String, currentStatus: String, error: String) {
+        _uiState.update {
+            it.copy(
+                stockError = error,
+                stockErrorOrderId = orderId,
+                selectedTab = tabFor(currentStatus) ?: it.selectedTab
+            )
+        }
+    }
+
+    fun dismissStockError() {
+        _uiState.update { it.copy(stockError = null, stockErrorOrderId = null) }
+    }
+
+    fun messageShown() {
+        _uiState.update { it.copy(message = null) }
     }
 
     fun onCancelClick(orderId: String) {
@@ -170,7 +211,10 @@ class OrderManagementViewModel @Inject constructor(
             orderId = orderId,
             newStatus = "cancelled",
             onSuccess = { dismissCancelDialog() },
-            onFailure = { dismissCancelDialog() }
+            onFailure = { error ->
+                dismissCancelDialog()
+                _uiState.update { it.copy(message = "Couldn't cancel the order: $error") }
+            }
         )
 
         useCase.updateOrder(

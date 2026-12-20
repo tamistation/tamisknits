@@ -224,6 +224,14 @@ private fun OrderSummaryContent(
                         fontSize = 13.sp,
                         color = if (uiState.order!!.isCustomOrder) AppColors.Terracotta else AppColors.TextMuted
                     )
+                    if (uiState.order!!.stockDeducted) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "✓ Stock reserved",
+                            fontSize = 12.sp,
+                            color = AppColors.Delivered
+                        )
+                    }
                 }
             }
         }

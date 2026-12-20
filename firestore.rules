@@ -159,8 +159,11 @@ service cloud.firestore {
 
     match /Orders/{orderId} {
       allow read: if ownsExisting() || isAssignedDriver() || isAdmin();
+      // stockDeducted is admin-managed (set when an admin confirms the order); a client order
+      // must start without it, or cancelling could add stock that was never taken.
       allow create: if (ownsIncoming()
           && request.resource.data.status == 'pending'
+          && request.resource.data.get('stockDeducted', false) == false
           && validOrderPromo())
         || isAdmin();
       // Clients may only cancel their own order while it is still pending.

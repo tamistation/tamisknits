@@ -60,6 +60,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.tamisknits.dialogs.ConfirmationDialog
+import com.example.tamisknits.dialogs.ConfirmationStyle
 import com.example.tamisknits.features.client.cart.PriceSummary
 import com.example.tamisknits.features.client.common.ClientFormat
 import com.example.tamisknits.features.client.ui.components.AddressForm
@@ -92,6 +94,21 @@ fun CheckoutPage(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     MessageEffect(uiState.message, snackbarHostState, viewModel::consumeMessage)
+
+    uiState.stockProblem?.let { problem ->
+        ConfirmationDialog(
+            title = "Some items changed",
+            message = "$problem\n\nPlease update your cart before placing the order.",
+            confirmLabel = "Back to cart",
+            dismissLabel = "Stay here",
+            style = ConfirmationStyle.Positive,
+            onConfirm = {
+                viewModel.dismissStockProblem()
+                onBack()
+            },
+            onDismiss = viewModel::dismissStockProblem
+        )
+    }
 
     LaunchedEffect(uiState.placedOrderId) {
         uiState.placedOrderId?.let { orderId ->

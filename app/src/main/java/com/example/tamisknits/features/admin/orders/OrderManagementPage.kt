@@ -34,6 +34,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tamisknits.dialogs.ConfirmationDialog
+import com.example.tamisknits.dialogs.ConfirmationStyle
 import com.example.tamisknits.models.Orders
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.ui.components.AppSearchBar
@@ -97,6 +99,8 @@ fun OrderManagementPage(
         onCancelReasonChange = viewModel::onCancelReasonChange,
         onConfirmCancellation = viewModel::confirmCancellation,
         onDismissCancelDialog = viewModel::dismissCancelDialog,
+        onDismissStockError = viewModel::dismissStockError,
+        onMessageShown = viewModel::messageShown,
         onOrderClick = onOrderClick
     )
 
@@ -119,9 +123,18 @@ private fun OrderManagementUI(// hol declarations to fill in data fo2 with types
     onCancelReasonChange: (String) -> Unit,
     onConfirmCancellation: () -> Unit,
     onDismissCancelDialog: () -> Unit,
+    onDismissStockError: () -> Unit,
+    onMessageShown: () -> Unit,
     onOrderClick: (String) -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(uiState.message) {
+        uiState.message?.let { message ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message)
+            onMessageShown()
+        }
+    }
     val scope = rememberCoroutineScope()
     val previousStatuses = remember { mutableMapOf<String, String>() }
 
@@ -229,6 +242,22 @@ private fun OrderManagementUI(// hol declarations to fill in data fo2 with types
             }
         }
 
+
+        uiState.stockError?.let { error ->
+            ConfirmationDialog(
+                title = "Can't confirm this order",
+                message = "$error\n\nThe order stays pending. Restock the product or contact the client.",
+                confirmLabel = "OK",
+                dismissLabel = "View order",
+                style = ConfirmationStyle.Positive,
+                onConfirm = onDismissStockError,
+                onDismiss = {
+                    val orderId = uiState.stockErrorOrderId
+                    onDismissStockError()
+                    if (orderId != null) onOrderClick(orderId)
+                }
+            )
+        }
 
         if (uiState.cancelDialogOrderId != null) {
             CancelOrderDialog(
