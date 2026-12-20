@@ -4,6 +4,7 @@ import com.example.tamisknits.models.ClientResult
 import com.example.tamisknits.models.ProductReview
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -17,7 +18,7 @@ class ClientReviewRepository(
         trySend(ClientResult.Loading)
         val listener = firestore.collection("Reviews")
             .whereEqualTo("productId", productId)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 if (error != null) {
                     trySend(ClientResult.Error(error.message ?: "Couldn't load reviews"))
                     return@addSnapshotListener

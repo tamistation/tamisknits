@@ -4,6 +4,7 @@ import com.example.tamisknits.models.ClientResult
 import com.example.tamisknits.models.ClientTicket
 import com.example.tamisknits.models.SupportTickets
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -24,7 +25,7 @@ class ClientSupportRepository(
         }
         val listener = firestore.collection("SupportTickets")
             .whereEqualTo("clientId", clientId)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 if (error != null) {
                     trySend(ClientResult.Error(error.message ?: "Couldn't load your tickets"))
                     return@addSnapshotListener
@@ -41,7 +42,7 @@ class ClientSupportRepository(
     fun getTicket(ticketId: String): Flow<ClientResult<SupportTickets?>> = callbackFlow {
         trySend(ClientResult.Loading)
         val listener = firestore.collection("SupportTickets").document(ticketId)
-            .addSnapshotListener { document, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { document, error ->
                 if (error != null) {
                     trySend(ClientResult.Error(error.message ?: "Couldn't load this ticket"))
                     return@addSnapshotListener

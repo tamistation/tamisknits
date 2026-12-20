@@ -53,6 +53,12 @@ class ClientProductRepository(
 
     fun getProduct(productId: String): Flow<ClientResult<ClientProduct?>> = callbackFlow {
         trySend(ClientResult.Loading)
+        // document("") throws (not a valid path): a blank id is simply "no such product".
+        if (productId.isBlank()) {
+            trySend(ClientResult.Success(null))
+            close()
+            return@callbackFlow
+        }
         val listener = firestore.collection("Products").document(productId)
             .addSnapshotListener(MetadataChanges.INCLUDE) { document, error ->
                 if (error != null) {

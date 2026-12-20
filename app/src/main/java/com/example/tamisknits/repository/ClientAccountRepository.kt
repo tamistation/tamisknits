@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.QuerySnapshot
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -38,7 +39,7 @@ class ClientAccountRepository(
             return@callbackFlow
         }
         val listener = firestore.collection("User").document(uid)
-            .addSnapshotListener { document, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { document, error ->
                 if (error != null) {
                     trySend(ClientResult.Error(error.message ?: "Couldn't load your profile"))
                     return@addSnapshotListener

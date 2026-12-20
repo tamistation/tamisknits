@@ -96,19 +96,32 @@ class OrderSummaryUseCase @Inject constructor(
                 val variantId = item["variantId"] as? String ?: ""
                 val quantity = (item["quantity"] as? Number)?.toInt() ?: 0
 
+                // What the order stored at purchase time is the truth (custom orders and items
+                // whose product changed or was deleted rely on it); the product only fills gaps,
+                // e.g. very old orders that stored ids only. A custom bag not based on a product
+                // has productId "": nothing to look up.
+                val storedName = (item["name"] as? String).orEmpty()
+                val storedImage = (item["imageUrl"] as? String).orEmpty()
+                val storedSize = (item["size"] as? String).orEmpty()
+                val storedColor = (item["color"] as? String).orEmpty()
+                val storedPrice = (item["price"] as? Number)?.toDouble() ?: 0.0
 
-                val product = getProductSuspend(productId)
+                val product = productId.takeIf { it.isNotBlank() }?.let { getProductSuspend(it) }
                 val variant = product?.variants?.find { it.variantId == variantId }
 
                 OrderItem(
                     productId = productId,
                     variantId = variantId,
                     quantity = quantity,
-                    name = product?.name ?: "Unknown product",
-                    imageUrl = variant?.imageUrl?.ifBlank { null } ?: product?.imageUrl.orEmpty(),
-                    size = variant?.size ?: "",
-                    color = variant?.color ?: "",
-                    price = variant?.price ?: 0.0
+                    name = storedName.ifBlank {
+                        product?.name?.ifBlank { null } ?: "Unknown product"
+                    },
+                    imageUrl = storedImage.ifBlank {
+                        variant?.imageUrl?.ifBlank { null } ?: product?.imageUrl.orEmpty()
+                    },
+                    size = storedSize.ifBlank { variant?.size.orEmpty() },
+                    color = storedColor.ifBlank { variant?.color.orEmpty() },
+                    price = storedPrice.takeIf { it > 0.0 } ?: variant?.price ?: 0.0
                 )
             }
         }.awaitAll()

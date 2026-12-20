@@ -6,6 +6,7 @@ import com.example.tamisknits.models.CustomizationRequest
 import com.example.tamisknits.models.CustomizationStatuses
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -25,7 +26,7 @@ class ClientCustomizationRepository(
             }
             val listener = firestore.collection("CustomizationRequests")
                 .whereEqualTo("clientId", clientId)
-                .addSnapshotListener { snapshot, error ->
+                .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                     if (error != null) {
                         trySend(ClientResult.Error(error.message ?: "Couldn't load your requests"))
                         return@addSnapshotListener
@@ -43,7 +44,7 @@ class ClientCustomizationRepository(
         callbackFlow {
             trySend(ClientResult.Loading)
             val listener = firestore.collection("CustomizationRequests").document(requestId)
-                .addSnapshotListener { doc, error ->
+                .addSnapshotListener(MetadataChanges.INCLUDE) { doc, error ->
                     if (error != null) {
                         trySend(ClientResult.Error(error.message ?: "Couldn't load this request"))
                         return@addSnapshotListener
