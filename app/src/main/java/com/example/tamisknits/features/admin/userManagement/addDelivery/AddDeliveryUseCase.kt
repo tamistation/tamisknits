@@ -1,6 +1,7 @@
 package com.example.tamisknits.features.admin.userManagement.addDelivery
 
 import android.content.Context
+import com.example.tamisknits.models.UserStatuses
 import com.example.tamisknits.models.UserTypeIds
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
@@ -57,7 +58,7 @@ class AddDeliveryUseCase @Inject constructor(
                 "email" to email,
                 "phone" to params.phone.trim(),
                 "usertypeId" to UserTypeIds.DELIVERY,
-                "status" to "active",
+                "status" to UserStatuses.ACTIVE,
                 "createdAt" to FieldValue.serverTimestamp()
             )
             try {

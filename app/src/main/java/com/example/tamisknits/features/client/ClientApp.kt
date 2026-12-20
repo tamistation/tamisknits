@@ -44,8 +44,15 @@ fun ClientApp(
     onSignIn: (returnToProductId: String?) -> Unit,
     onCreateAccount: (returnToProductId: String?) -> Unit,
     openProductId: String? = null,
+    // The admin blocked this account while signed in (already signed out).
+    onAccountBlocked: () -> Unit = onLoggedOut,
     viewModel: ClientAppViewModel = hiltViewModel()
 ) {
+    val accountBlocked by viewModel.accountBlocked.collectAsState()
+    LaunchedEffect(accountBlocked) {
+        if (accountBlocked) onAccountBlocked()
+    }
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentTab = backStackEntry?.currentClientTab

@@ -3,6 +3,7 @@ package com.example.tamisknits.features.admin.ordersummary
 import com.example.tamisknits.models.OrderItem
 import com.example.tamisknits.models.Orders
 import com.example.tamisknits.models.User
+import com.example.tamisknits.models.UserStatuses
 import java.util.Collections.emptyList
 
 data class OrderSummaryState(
@@ -32,5 +33,5 @@ data class OrderSummaryState(
 
     // Inactive drivers stay in [drivers] so an existing assignment can still show its name.
     val assignableDrivers: List<User>
-        get() = drivers.filter { it.status == "active" }
+        get() = drivers.filter { it.status == UserStatuses.ACTIVE }
 }

@@ -1,11 +1,15 @@
 package com.example.tamisknits.features.authentication.login
 
 import com.example.tamisknits.models.User
+import com.example.tamisknits.models.UserStatuses
 import com.example.tamisknits.models.UserType
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+
+// Its message is shown as-is in the login error dialog.
+class AccountBlockedException : Exception(UserStatuses.BLOCKED_MESSAGE)
 
 class LoginUseCase @Inject constructor(
     private val auth: FirebaseAuth,
@@ -33,6 +37,12 @@ class LoginUseCase @Inject constructor(
 
         val baseUser = userSnapshot.toObject(User::class.java)
             ?: throw IllegalStateException("No profile found for this account.")
+
+        // Blocked accounts (any role) are signed straight back out.
+        if (UserStatuses.isBlocked(userSnapshot.getString("status"))) {
+            auth.signOut()
+            throw AccountBlockedException()
+        }
 
         // 3. Resolve usertypeId → the actual UserType doc (role, permissions)
         val usertypeId = userSnapshot.getString("usertypeId").orEmpty()

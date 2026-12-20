@@ -43,6 +43,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tamisknits.models.User
+import com.example.tamisknits.models.UserStatuses
+import com.example.tamisknits.models.isAdmin
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.theme.CormorantGaramond
 import com.example.tamisknits.ui.components.PageHeader
@@ -186,17 +188,20 @@ private fun UserDetailsContent(
             )
         }
 
-        item {
-            ActionButton(
-                text = if (user.status.equals("blocked", ignoreCase = true)) {
-                    "Unblock User"
-                } else {
-                    "Block User"
-                },
-                icon = Icons.Outlined.Block,
-                enabled = !isUpdating && !isDeleting,
-                onClick = onBlockClick,
-            )
+        // Admin accounts (including your own) can't be blocked.
+        if (!user.isAdmin) {
+            item {
+                ActionButton(
+                    text = if (UserStatuses.isBlocked(user.status)) {
+                        "Unblock User"
+                    } else {
+                        "Block User"
+                    },
+                    icon = Icons.Outlined.Block,
+                    enabled = !isUpdating && !isDeleting,
+                    onClick = onBlockClick,
+                )
+            }
         }
 
         item {
@@ -327,7 +332,7 @@ private fun UserDetailRow(
 private fun StatusBadge(
     status: String,
 ) {
-    val isBlocked = status.equals("blocked", ignoreCase = true)
+    val isBlocked = UserStatuses.isBlocked(status)
 
     val backgroundColor =
         if (isBlocked) AppColors.ErrorRedSoft

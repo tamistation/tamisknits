@@ -11,7 +11,11 @@ sealed interface AppRoute {
 
     // returnToProductId: a guest who signs in from a product page goes back to that product.
     @Serializable
-    data class Login(val returnToProductId: String? = null) : AppRoute
+    // accountBlocked: arrived here because the account was blocked while signed in.
+    data class Login(
+        val returnToProductId: String? = null,
+        val accountBlocked: Boolean = false
+    ) : AppRoute
     @Serializable
     data class Register(val returnToProductId: String? = null) : AppRoute
     @Serializable

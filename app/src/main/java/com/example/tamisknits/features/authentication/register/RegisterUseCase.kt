@@ -1,6 +1,7 @@
 package com.example.tamisknits.features.authentication.register
 
 import com.example.tamisknits.models.User
+import com.example.tamisknits.models.UserStatuses
 import com.example.tamisknits.models.UserType
 import com.example.tamisknits.models.UserTypeIds
 import com.google.firebase.auth.FirebaseAuth
@@ -40,7 +41,7 @@ class RegisterUseCase @Inject constructor(
             "email" to params.email,
             "phone" to params.phone,
             "usertypeId" to CLIENT_USER_TYPE_ID,
-            "status" to "active"
+            "status" to UserStatuses.ACTIVE
         )
 
         firestore.collection("User")
@@ -67,7 +68,7 @@ class RegisterUseCase @Inject constructor(
             email = params.email,
             phone = params.phone,
             userType = userType,
-            status = "active"
+            status = UserStatuses.ACTIVE
         )
     }
 }

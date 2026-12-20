@@ -140,6 +140,11 @@ fun AppNavHost(
                     navController.navigate(AppRoute.Login()) {
                         popUpTo(0) { inclusive = true }
                     }
+                },
+                onAccountBlocked = {
+                    navController.navigate(AppRoute.Login(accountBlocked = true)) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             )
         }
@@ -148,6 +153,11 @@ fun AppNavHost(
             DeliveryApp(
                 onLoggedOut = {
                     navController.navigate(AppRoute.Login()) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onAccountBlocked = {
+                    navController.navigate(AppRoute.Login(accountBlocked = true)) {
                         popUpTo(0) { inclusive = true }
                     }
                 }

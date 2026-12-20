@@ -6,5 +6,9 @@ data class User(
     val email: String = "",
     val phone: String = "",
     val userType: UserType = UserType(),
-    val status: String = "active"
+    val status: String = UserStatuses.ACTIVE
 )
+
+// Admins can't be blocked: User Management hides the block action for them.
+val User.isAdmin: Boolean
+    get() = userType.type.equals("admin", ignoreCase = true)

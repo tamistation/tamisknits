@@ -1,6 +1,8 @@
 package com.example.tamisknits.features.admin.userManagement.details
 
 import androidx.lifecycle.ViewModel
+import com.example.tamisknits.models.UserStatuses
+import com.example.tamisknits.models.isAdmin
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,11 +72,13 @@ class UserDetailsViewModel @Inject constructor(
 
     fun toggleBlock(uid: String) {
         val currentUser = _uiState.value.user ?: return
+        // Admin accounts can't be blocked (the button is hidden for them too).
+        if (currentUser.isAdmin) return
 
-        val newStatus = if (currentUser.status == "blocked") {
-            "active"
+        val newStatus = if (UserStatuses.isBlocked(currentUser.status)) {
+            UserStatuses.ACTIVE
         } else {
-            "blocked"
+            UserStatuses.BLOCKED
         }
 
         updateUser(
