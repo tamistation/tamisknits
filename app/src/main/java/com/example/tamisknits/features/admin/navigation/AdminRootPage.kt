@@ -23,6 +23,8 @@ import com.example.tamisknits.features.admin.ordersummary.OrderSummaryPage
 import com.example.tamisknits.features.admin.products.add.AddProductPage
 import com.example.tamisknits.features.admin.products.edit.EditProductPage
 import com.example.tamisknits.features.admin.products.productmanagement.ProductManagementPage
+import com.example.tamisknits.features.admin.promocodes.edit.PromoCodeEditPage
+import com.example.tamisknits.features.admin.promocodes.list.PromoCodesAdminPage
 import com.example.tamisknits.features.admin.settings.SettingsPage
 import com.example.tamisknits.features.admin.support.chat.TicketChatPage
 import com.example.tamisknits.features.admin.support.list.SupportPage
@@ -205,6 +207,9 @@ fun AdminRootPage(onLoggedOut: () -> Unit) {
                         onHomeCarouselClick = {
                             innerNavController.navigate(AdminRoute.HomeCarousel)
                         },
+                        onPromoCodesClick = {
+                            innerNavController.navigate(AdminRoute.PromoCodes)
+                        },
                         onLoggedOut = onLoggedOut
                     )
                 }
@@ -221,6 +226,25 @@ fun AdminRootPage(onLoggedOut: () -> Unit) {
                     CustomRequestAdminDetailsPage(
                         viewModel = hiltViewModel(),
                         onBackClick = { innerNavController.popBackStack() }
+                    )
+                }
+                composable<AdminRoute.PromoCodes> {
+                    PromoCodesAdminPage(
+                        viewModel = hiltViewModel(),
+                        onCreateClick = {
+                            innerNavController.navigate(AdminRoute.PromoCodeEdit())
+                        },
+                        onCodeClick = { code ->
+                            innerNavController.navigate(AdminRoute.PromoCodeEdit(code))
+                        },
+                        onBackClick = { innerNavController.popBackStack() }
+                    )
+                }
+                composable<AdminRoute.PromoCodeEdit> {
+                    PromoCodeEditPage(
+                        viewModel = hiltViewModel(),
+                        onBackClick = { innerNavController.popBackStack() },
+                        onDone = { innerNavController.popBackStack() }
                     )
                 }
                 composable<AdminRoute.HomeCarousel> {

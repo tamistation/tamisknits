@@ -35,8 +35,12 @@ class OrdersUseCase @Inject constructor(
         else orderSummaryUseCase.getOrderItemsWithProductInfo(order.order.items)
     }
 
-    fun calculatePricing(items: List<OrderItem>): OrderPricingDto =
-        pricingUseCase.calculatePricing(items)
+    // Uses the percentage stored on the order so the total matches what the client was charged.
+    fun calculatePricing(
+        items: List<OrderItem>,
+        discountPercentage: Double = 0.0
+    ): OrderPricingDto =
+        pricingUseCase.calculatePricing(items, discountPercentage)
 
     fun cancelOrder(
         orderId: String,

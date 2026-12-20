@@ -32,7 +32,13 @@ sealed interface ClientRoute {
     data object Checkout : ClientRoute
 
     @Serializable
-    data class OrderPlaced(val orderId: String) : ClientRoute
+    data class OrderPlaced(
+        val orderId: String,
+        val promoCode: String = "",
+        val discountPercentage: Double = 0.0,
+        val discountAmount: Double = 0.0,
+        val total: Double = 0.0
+    ) : ClientRoute
 
     @Serializable
     data object Orders : ClientRoute

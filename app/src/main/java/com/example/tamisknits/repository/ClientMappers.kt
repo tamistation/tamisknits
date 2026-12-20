@@ -86,7 +86,9 @@ internal fun DocumentSnapshot.toClientOrder(): ClientOrder {
             totalPrice = (get("totalPrice") as? Number)?.toDouble() ?: 0.0,
             status = getString("status") ?: "pending",
             shippingAddress = stringMap("shippingAddress"),
-            isCustomOrder = getBoolean("isCustomOrder") ?: false
+            isCustomOrder = getBoolean("isCustomOrder") ?: false,
+            promoCode = getString("promoCode") ?: "",
+            discountPercentage = (get("discountPercentage") as? Number)?.toDouble() ?: 0.0
         ),
         items = rawItems.map { it.toOrderItem() },
         paymentMethod = getString("paymentMethod") ?: PaymentMethods.CASH_ON_DELIVERY,

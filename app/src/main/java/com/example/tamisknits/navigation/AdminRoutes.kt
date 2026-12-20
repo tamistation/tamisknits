@@ -51,6 +51,13 @@ sealed interface AdminRoute {
 
     @Serializable
     data class CustomRequestDetails(val requestId: String) : AdminRoute
+
+    @Serializable
+    data object PromoCodes : AdminRoute
+
+    // code = null creates a new discount code.
+    @Serializable
+    data class PromoCodeEdit(val code: String? = null) : AdminRoute
 }
 
 val NavBackStackEntry.currentAdminRoute: AdminRoute?
@@ -70,5 +77,7 @@ val NavBackStackEntry.currentAdminRoute: AdminRoute?
         destination.hasRoute<AdminRoute.HomeCarousel>() -> toRoute<AdminRoute.HomeCarousel>()
         destination.hasRoute<AdminRoute.CustomRequests>() -> toRoute<AdminRoute.CustomRequests>()
         destination.hasRoute<AdminRoute.CustomRequestDetails>() -> toRoute<AdminRoute.CustomRequestDetails>()
+        destination.hasRoute<AdminRoute.PromoCodes>() -> toRoute<AdminRoute.PromoCodes>()
+        destination.hasRoute<AdminRoute.PromoCodeEdit>() -> toRoute<AdminRoute.PromoCodeEdit>()
         else -> null
     }

@@ -3,9 +3,19 @@ package com.example.tamisknits.features.client.checkout
 import com.example.tamisknits.models.CartLine
 import com.example.tamisknits.models.OrderPricingDto
 import com.example.tamisknits.models.PaymentMethods
+import com.example.tamisknits.models.PromoCode
 import com.example.tamisknits.models.SavedAddress
 
 enum class CheckoutField { FULL_NAME, PHONE, STREET, CITY }
+
+// What OrderPlacedPage needs to show the discount without reloading the order.
+data class PlacedOrder(
+    val orderId: String,
+    val promoCode: String = "",
+    val discountPercentage: Double = 0.0,
+    val discountAmount: Double = 0.0,
+    val total: Double = 0.0
+)
 
 data class CheckoutUiState(
     val isLoading: Boolean = true,
@@ -23,8 +33,15 @@ data class CheckoutUiState(
     val orderNotes: String = "",
     val fieldErrors: Map<CheckoutField, String> = emptyMap(),
     val isPlacingOrder: Boolean = false,
-    val placedOrderId: String? = null,
-    val message: String? = null
+    val placedOrder: PlacedOrder? = null,
+    val message: String? = null,
+    // Promo code
+    val promoInput: String = "",
+    val appliedPromo: PromoCode? = null,
+    val isApplyingPromo: Boolean = false,
+    val promoError: String? = null,
+    // Set when an applied code stops qualifying (cart dropped under its minimum); no discount then.
+    val promoWarning: String? = null
 ) {
     val selectedAddress: SavedAddress?
         get() = addresses.find { it.addressId == selectedAddressId }

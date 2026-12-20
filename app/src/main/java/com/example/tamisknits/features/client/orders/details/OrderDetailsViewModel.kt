@@ -16,7 +16,6 @@ import com.example.tamisknits.models.SavedAddress
 import com.example.tamisknits.models.canClientCancel
 import com.example.tamisknits.models.stepsFor
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import javax.inject.Inject
 
 private data class OrderDetailsControls(
     val showCancelDialog: Boolean = false,
@@ -92,7 +92,10 @@ class OrderDetailsViewModel @Inject constructor(
                         isOffline = orderResult.isFromCache,
                         order = clientOrder,
                         items = items,
-                        pricing = useCase.calculatePricing(items),
+                        pricing = useCase.calculatePricing(
+                            items,
+                            clientOrder.order.discountPercentage
+                        ),
                         shippingAddress = SavedAddress.fromShippingAddress(clientOrder.order.shippingAddress),
                         steps = if (status == OrderStatuses.CANCELLED) emptyList() else config.stepsFor(
                             status

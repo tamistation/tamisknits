@@ -37,8 +37,11 @@ class ClientCartUseCase @Inject constructor(
             .mapNotNull { result -> result.dataOrNull?.sumOf { it.item.quantity } }
             .distinctUntilChanged()
 
-    fun pricingFor(lines: List<CartLine>): OrderPricingDto =
-        pricingUseCase.calculatePricing(lines.filter { it.isAvailable }.map { it.toOrderItem() })
+    fun pricingFor(lines: List<CartLine>, discountPercentage: Double = 0.0): OrderPricingDto =
+        pricingUseCase.calculatePricing(
+            lines.filter { it.isAvailable }.map { it.toOrderItem() },
+            discountPercentage
+        )
 
     fun addToCart(
         clientId: String,

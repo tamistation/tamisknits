@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,8 +32,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.tamisknits.features.client.common.ClientFormat
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.theme.AppTextStyles
+import com.example.tamisknits.ui.components.AppCard
 import com.example.tamisknits.ui.components.PrimaryButton
 import com.example.tamisknits.ui.components.SecondaryButton
 import kotlinx.coroutines.delay
@@ -41,6 +44,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun OrderPlacedPage(
     orderId: String,
+    promoCode: String = "",
+    discountPercentage: Double = 0.0,
+    discountAmount: Double = 0.0,
+    total: Double = 0.0,
     onTrackOrder: () -> Unit,
     onContinueShopping: () -> Unit
 ) {
@@ -131,6 +138,21 @@ fun OrderPlacedPage(
                     style = AppTextStyles.Body,
                     textAlign = TextAlign.Center
                 )
+                if (promoCode.isNotBlank() && discountAmount > 0) {
+                    Spacer(Modifier.height(20.dp))
+                    AppCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = AppColors.SurfaceMuted,
+                        elevated = false
+                    ) {
+                        PlacedRow("Promo code", promoCode)
+                        PlacedRow(
+                            "Discount (${discountPercentage.toInt()}%)",
+                            "\u2212${ClientFormat.price(discountAmount)}"
+                        )
+                        PlacedRow("Total to pay", ClientFormat.price(total))
+                    }
+                }
                 Spacer(Modifier.height(32.dp))
                 PrimaryButton(
                     text = "Track my order",
@@ -146,5 +168,13 @@ fun OrderPlacedPage(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PlacedRow(label: String, value: String) {
+    Row(Modifier.padding(vertical = 4.dp)) {
+        Text(label, style = AppTextStyles.Body, modifier = Modifier.weight(1f))
+        Text(value, style = AppTextStyles.Label)
     }
 }

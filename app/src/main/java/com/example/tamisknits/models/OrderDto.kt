@@ -15,6 +15,9 @@ data class Orders(
     val isCustomOrder: Boolean = false,
     // Set by the assigned driver when a delivery runs into trouble; an admin clears it.
     val deliveryIssue: String = "",
+    // Promo code used at checkout ("" if none) and the percentage it gave (0.0 if none).
+    val promoCode: String = "",
+    val discountPercentage: Double = 0.0,
     // Timestamps in millis (0 = not set). deliveredAt is set when the order is marked delivered.
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,

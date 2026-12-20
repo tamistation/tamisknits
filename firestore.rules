@@ -92,9 +92,77 @@ service cloud.firestore {
         && (!('deliveryIssue' in data) || data.deliveryIssue is string);
     }
 
+    // ---- Promo codes ----
+    // PromoCodes/{code}: the document id is the uppercase code.
+    function promoPath(code) {
+      return /databases/$(database)/documents/PromoCodes/$(code);
+    }
+
+    // Checked on the values after a client's usedCount + 1: still active, not expired, and not
+    // past its max uses. expiresAt / maxUses are optional (absent = no limit).
+    function promoStillUsable(data) {
+      return data.active == true
+        && (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt > request.time)
+        && (!('maxUses' in data) || data.maxUses == null || data.usedCount <= data.maxUses);
+    }
+
+    function validPromoFields() {
+      let data = request.resource.data;
+      return data.percentage is int
+        && data.percentage >= 1
+        && data.percentage <= 90
+        && data.active is bool
+        && data.onePerCustomer is bool;
+    }
+
+    // An order either has no code (promoCode '' or missing, discountPercentage 0 or missing), or
+    // a code whose stored percentage matches and that is active. The same batch must also count
+    // the use (usedCount + 1, which runs the usedCount rule below) and, for one-per-customer
+    // codes, create this customer's redemption doc.
+    function validOrderPromo() {
+      let data = request.resource.data;
+      let code = data.get('promoCode', '');
+      let pct = data.get('discountPercentage', 0);
+      return (code == '' && pct == 0)
+        || (code is string && code != '' && pct > 0
+          && exists(promoPath(code))
+          && get(promoPath(code)).data.percentage == pct
+          && get(promoPath(code)).data.active == true
+          && getAfter(promoPath(code)).data.usedCount == get(promoPath(code)).data.get('usedCount', 0) + 1
+          && (get(promoPath(code)).data.get('onePerCustomer', false) != true
+            || existsAfter(/databases/$(database)/documents/PromoCodes/$(code)/redemptions/$(request.auth.uid))));
+    }
+
+    match /PromoCodes/{code} {
+      // Single lookups only for clients, so the list of codes can't be read.
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && validPromoFields() && request.resource.data.usedCount == 0;
+      allow delete: if isAdmin();
+      // Clients may only count one use, as part of placing an order.
+      allow update: if (signedIn()
+          && onlyChanges(['usedCount'])
+          && request.resource.data.usedCount == resource.data.get('usedCount', 0) + 1
+          && promoStillUsable(request.resource.data))
+        || (isAdmin() && validPromoFields());
+
+      // One doc per customer who used a one-per-customer code. Create-only for that customer:
+      // a second order can't write it again, because that would be an update.
+      match /redemptions/{uid} {
+        allow read: if isSelf(uid) || isAdmin();
+        allow create: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['orderId', 'createdAt'])
+          && request.resource.data.orderId is string;
+        allow update, delete: if isAdmin();
+      }
+    }
+
     match /Orders/{orderId} {
       allow read: if ownsExisting() || isAssignedDriver() || isAdmin();
-      allow create: if (ownsIncoming() && request.resource.data.status == 'pending') || isAdmin();
+      allow create: if (ownsIncoming()
+          && request.resource.data.status == 'pending'
+          && validOrderPromo())
+        || isAdmin();
       // Clients may only cancel their own order while it is still pending.
       allow update: if (ownsExisting()
           && resource.data.status == 'pending'
