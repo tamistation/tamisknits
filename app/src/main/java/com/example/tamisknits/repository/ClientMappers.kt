@@ -16,11 +16,16 @@ import com.example.tamisknits.models.ProductVariant
 import com.example.tamisknits.models.Products
 import com.example.tamisknits.models.SavedAddress
 import com.example.tamisknits.models.SupportTickets
+import com.example.tamisknits.models.TicketStatuses
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 
-internal fun DocumentSnapshot.millis(field: String): Long =
-    (get(field) as? Timestamp)?.toDate()?.time ?: 0L
+// Timestamp fields as millis; also accepts plain numbers (older docs), 0 when missing.
+internal fun DocumentSnapshot.millis(field: String): Long = when (val value = get(field)) {
+    is Timestamp -> value.toDate().time
+    is Number -> value.toLong()
+    else -> 0L
+}
 
 @Suppress("UNCHECKED_CAST")
 private fun DocumentSnapshot.mapList(field: String): List<Map<String, Any>> =
@@ -75,27 +80,38 @@ internal fun DocumentSnapshot.toCartLine(): CartLine = CartLine(
     addedAt = millis("addedAt")
 )
 
+// The one mapper for Orders documents (admin, client and delivery all read through it). Every
+// field is read null-safely with a default, so older orders without promoCode /
+// discountPercentage / stockDeducted / timestamps still load. Don't use toObject(Orders::class):
+// it can't turn the Timestamp fields into the Long millis Orders uses and throws.
+internal fun DocumentSnapshot.toOrders(): Orders = Orders(
+    orderId = id,
+    clientId = getString("clientId") ?: "",
+    deliveryId = getString("deliveryId") ?: "",
+    items = mapList("items"),
+    totalPrice = (get("totalPrice") as? Number)?.toDouble() ?: 0.0,
+    status = getString("status") ?: "pending",
+    shippingAddress = stringMap("shippingAddress"),
+    isCustomOrder = getBoolean("isCustomOrder") ?: false,
+    deliveryIssue = getString("deliveryIssue") ?: "",
+    promoCode = getString("promoCode") ?: "",
+    discountPercentage = (get("discountPercentage") as? Number)?.toDouble() ?: 0.0,
+    stockDeducted = getBoolean("stockDeducted") ?: false,
+    createdAt = millis("createdAt"),
+    updatedAt = millis("updatedAt"),
+    deliveredAt = millis("deliveredAt")
+)
+
 internal fun DocumentSnapshot.toClientOrder(): ClientOrder {
-    val rawItems = mapList("items")
+    val order = toOrders()
     return ClientOrder(
-        order = Orders(
-            orderId = id,
-            clientId = getString("clientId") ?: "",
-            deliveryId = getString("deliveryId") ?: "",
-            items = rawItems,
-            totalPrice = (get("totalPrice") as? Number)?.toDouble() ?: 0.0,
-            status = getString("status") ?: "pending",
-            shippingAddress = stringMap("shippingAddress"),
-            isCustomOrder = getBoolean("isCustomOrder") ?: false,
-            promoCode = getString("promoCode") ?: "",
-            discountPercentage = (get("discountPercentage") as? Number)?.toDouble() ?: 0.0
-        ),
-        items = rawItems.map { it.toOrderItem() },
+        order = order,
+        items = order.items.map { it.toOrderItem() },
         paymentMethod = getString("paymentMethod") ?: PaymentMethods.CASH_ON_DELIVERY,
         orderNotes = getString("orderNotes") ?: "",
         cancellationReason = getString("cancellationReason") ?: "",
-        createdAt = millis("createdAt"),
-        updatedAt = millis("updatedAt")
+        createdAt = order.createdAt,
+        updatedAt = order.updatedAt
     )
 }
 
@@ -185,7 +201,7 @@ internal fun DocumentSnapshot.toSupportTicket() = SupportTickets(
     adminId = getString("adminId") ?: "",
     subject = getString("subject") ?: "",
     message = getString("message") ?: "",
-    status = getString("status") ?: "open"
+    status = getString("status") ?: TicketStatuses.OPEN
 )
 
 internal fun DocumentSnapshot.toClientTicket() = ClientTicket(

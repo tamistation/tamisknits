@@ -6,5 +6,5 @@ data class SupportTickets(
     val adminId: String = "",
     val subject: String = "",
     val message: String = "",
-    val status: String = "open",
+    val status: String = TicketStatuses.OPEN,
 )

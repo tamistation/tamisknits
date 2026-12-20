@@ -32,7 +32,9 @@ data class CheckoutUiState(
     val isApplyingPromo: Boolean = false,
     val promoError: String? = null,
     // Set when an applied code stops qualifying (cart dropped under its minimum); no discount then.
-    val promoWarning: String? = null
+    val promoWarning: String? = null,
+    // Set when the stock check before placing the order finds items that ran short.
+    val stockProblem: String? = null
 ) {
     val selectedAddress: SavedAddress?
         get() = addresses.find { it.addressId == selectedAddressId }

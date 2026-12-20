@@ -36,7 +36,8 @@ private data class CheckoutControls(
     val promoInput: String = "",
     val appliedPromo: PromoCode? = null,
     val isApplyingPromo: Boolean = false,
-    val promoError: String? = null
+    val promoError: String? = null,
+    val stockProblem: String? = null
 )
 
 @HiltViewModel
@@ -87,7 +88,8 @@ class CheckoutViewModel @Inject constructor(
             promoInput = control.promoInput,
             appliedPromo = control.appliedPromo,
             isApplyingPromo = control.isApplyingPromo,
-            promoError = control.promoError
+            promoError = control.promoError,
+            stockProblem = control.stockProblem
         )
 
         when (linesResult) {
@@ -283,6 +285,9 @@ class CheckoutViewModel @Inject constructor(
                     )
                 }
             },
+            onStockProblem = { problem ->
+                controls.update { it.copy(isPlacingOrder = false, stockProblem = problem) }
+            },
             onFailure = { error ->
                 controls.update { it.copy(isPlacingOrder = false, message = error) }
             }
@@ -291,6 +296,10 @@ class CheckoutViewModel @Inject constructor(
 
     fun consumePlacedOrder() {
         controls.update { it.copy(placedOrderId = null) }
+    }
+
+    fun dismissStockProblem() {
+        controls.update { it.copy(stockProblem = null) }
     }
 
     fun consumeMessage() {

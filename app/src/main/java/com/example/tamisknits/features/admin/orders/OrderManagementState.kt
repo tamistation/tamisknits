@@ -12,7 +12,12 @@ data class OrderManagementUiState(
     val selectedFilter: OrderFilter = OrderFilter.ALL,
     val cancelDialogOrderId: String? = null,
     val cancelReason: String = "",
-    val draggingOrderId: String? = null
+    val draggingOrderId: String? = null,
+    // Shown in a dialog when an order can't be confirmed for lack of stock.
+    val stockError: String? = null,
+    val stockErrorOrderId: String? = null,
+    // Other status-change failures, shown in the snackbar.
+    val message: String? = null
 )
 
 //val are readonly values

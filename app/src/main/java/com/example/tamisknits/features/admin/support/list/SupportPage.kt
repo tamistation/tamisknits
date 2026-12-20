@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tamisknits.models.SupportTickets
+import com.example.tamisknits.models.TicketStatuses
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.ui.components.AppSearchBar
 import com.example.tamisknits.ui.components.DragToAdvanceRow
@@ -156,12 +157,11 @@ private fun SupportUI(
                             }
                             previousStatuses[ticket.ticketId] = ticket.status
                         }
-                        val currentIndex = ticketStatusFlow.indexOf(ticket.status)
                         TicketCard(
                             ticket = ticket,
                             clientName = clientNames[ticket.clientId] ?: "Loading…",
                             onAdvance = {
-                                val nextStatus = ticketStatusFlow.getOrNull(currentIndex + 1)
+                                val nextStatus = TicketStatuses.next(ticket.status)
                                 if (nextStatus != null) {
                                     val newTab = statusToTab(nextStatus)
                                     if (newTab != uiState.selectedTab) {
@@ -174,7 +174,7 @@ private fun SupportUI(
                             onDragStart = { onDragStart(ticket.ticketId) },
                             onDragEnd = { onDragEnd() },
                             onGoBack = {
-                                val prevStatus = ticketStatusFlow.getOrNull(currentIndex - 1)
+                                val prevStatus = TicketStatuses.previous(ticket.status)
                                 if (prevStatus != null) {
                                     val newTab = statusToTab(prevStatus)
                                     if (newTab != uiState.selectedTab) {
@@ -299,7 +299,7 @@ private fun TicketCard(
                         )
                     }
 
-                    if (ticket.status != "done") {
+                    if (ticket.status != TicketStatuses.DONE) {
 
                         Spacer(Modifier.width(16.dp))
 
@@ -323,22 +323,21 @@ private fun TicketCard(
     }
 }
 
-private val ticketStatusFlow = listOf("pending", "active", "done")
-
 private fun statusToTab(status: String): TicketTab = when (status) {
-    "pending", "open" -> TicketTab.PENDING
-    "active" -> TicketTab.ACTIVE
-    "done" -> TicketTab.DONE
-    else -> TicketTab.PENDING
+    TicketStatuses.ACTIVE -> TicketTab.ACTIVE
+    TicketStatuses.DONE -> TicketTab.DONE
+    else -> TicketTab.PENDING // open, legacy pending
 }
 
 private fun ticketStatusPillStyle(status: String): Pair<String, Color> {//checks tickets status for color
     val color = when (status) {
-        "pending", "open" -> AppColors.Pending
-        "active" -> AppColors.Active
-        "done" -> AppColors.Delivered
+        TicketStatuses.OPEN, TicketStatuses.PENDING -> AppColors.Pending
+        TicketStatuses.ACTIVE -> AppColors.Active
+        TicketStatuses.DONE -> AppColors.Delivered
         else -> AppColors.UnknownStatus
     }
-    val label = status.replaceFirstChar { it.uppercase() }
+    // Open and legacy pending tickets both read "Pending", matching the tab they sit in.
+    val label = if (TicketStatuses.isWaiting(status)) "Pending"
+    else status.replaceFirstChar { it.uppercase() }
     return label to color
 }

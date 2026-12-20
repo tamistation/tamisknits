@@ -6,6 +6,7 @@ import com.example.tamisknits.models.OrderStatuses
 import com.example.tamisknits.models.Orders
 import com.example.tamisknits.models.Products
 import com.example.tamisknits.models.SupportTickets
+import com.example.tamisknits.models.TicketStatuses
 import com.example.tamisknits.repository.OrderRepository
 import com.example.tamisknits.repository.ProductRepository
 import com.example.tamisknits.repository.SupportRepository
@@ -247,6 +248,8 @@ class DashboardUseCase @Inject constructor(
         const val BEST_SELLER_COUNT = 5
         const val THREE_HOURS = 3 * 60 * 60 * 1000L
         val HOUR_LABELS = listOf("12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p")
-        val OPEN_TICKET_STATUSES = listOf("pending", "active")
+
+        // Unresolved tickets: open, legacy pending and active (same rule as the Support tab).
+        val OPEN_TICKET_STATUSES = TicketStatuses.UNRESOLVED
     }
 }

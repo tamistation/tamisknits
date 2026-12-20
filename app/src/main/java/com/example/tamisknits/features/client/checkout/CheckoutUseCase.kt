@@ -9,6 +9,7 @@ import com.example.tamisknits.models.PromoCodeRules
 import com.example.tamisknits.models.SavedAddress
 import com.example.tamisknits.repository.ClientAddressRepository
 import com.example.tamisknits.repository.ClientOrderRepository
+import com.example.tamisknits.repository.ClientProductRepository
 import com.example.tamisknits.repository.PromoCodeRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -16,6 +17,7 @@ import javax.inject.Inject
 class CheckoutUseCase @Inject constructor(
     private val addressRepository: ClientAddressRepository,
     private val orderRepository: ClientOrderRepository,
+    private val productRepository: ClientProductRepository,
     private val promoCodeRepository: PromoCodeRepository,
     private val pricingUseCase: PricingUseCase
 ) {
@@ -87,10 +89,75 @@ class CheckoutUseCase @Inject constructor(
         )
     }
 
-    // When a promo is applied it is validated again first (it may have expired or run out
-    // while the client was filling the form). onPromoChanged gets the fresh code (null if it
-    // can no longer be used) and a message; the order is not placed in that case.
+    // Re-reads the cart's products from the server and checks each variant still has enough
+    // stock (it may have changed while the client was checking out). onProblem gets one line
+    // per item that can't be bought as is.
+    fun checkStock(
+        lines: List<CartLine>,
+        onOk: () -> Unit,
+        onProblem: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        productRepository.getProductsOnce(
+            productIds = lines.map { it.item.productId },
+            onSuccess = { products ->
+                val problems = lines
+                    .groupBy { it.item.productId to (it.variant?.variantId ?: it.variantId) }
+                    .mapNotNull { (key, group) ->
+                        val (productId, variantId) = key
+                        val wanted = group.sumOf { it.item.quantity }
+                        val line = group.first()
+                        val options = listOfNotNull(
+                            line.variant?.size?.takeIf { it.isNotBlank() },
+                            line.variant?.color?.takeIf { it.isNotBlank() }
+                        )
+                        val label = if (options.isEmpty()) line.name
+                        else "${line.name} (${options.joinToString(" · ")})"
+                        val stock = products[productId]?.findVariant(variantId)?.stock
+                        when {
+                            stock == null -> "$label is no longer available."
+                            stock <= 0 -> "$label is sold out."
+                            stock < wanted -> "$label: only $stock left, you have $wanted in your cart."
+                            else -> null
+                        }
+                    }
+                if (problems.isEmpty()) onOk() else onProblem(problems.joinToString("\n"))
+            },
+            onFailure = onError
+        )
+    }
+
+    // Stock is checked first, then a promo code (if any) is validated again (it may have
+    // expired or run out while the client was filling the form). onStockProblem / onPromoChanged
+    // get a message (onPromoChanged also the fresh code, null if it can no longer be used) and
+    // the order is not placed in those cases.
     fun placeOrder(
+        clientId: String,
+        lines: List<CartLine>,
+        address: SavedAddress,
+        phone: String,
+        paymentMethod: String,
+        orderNotes: String,
+        promo: PromoCode?,
+        onSuccess: (String) -> Unit,
+        onPromoChanged: (PromoCode?, String) -> Unit,
+        onStockProblem: (String) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        checkStock(
+            lines = lines,
+            onOk = {
+                placeCheckedOrder(
+                    clientId, lines, address, phone, paymentMethod, orderNotes, promo,
+                    onSuccess, onPromoChanged, onFailure
+                )
+            },
+            onProblem = onStockProblem,
+            onError = onFailure
+        )
+    }
+
+    private fun placeCheckedOrder(
         clientId: String,
         lines: List<CartLine>,
         address: SavedAddress,

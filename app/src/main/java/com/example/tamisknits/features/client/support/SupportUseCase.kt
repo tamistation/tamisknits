@@ -23,7 +23,8 @@ class SupportUseCase @Inject constructor(
     fun getTicketMessages(ticketId: String): Flow<List<TicketMessage>> =
         repository.getTicketMessages(ticketId)
 
-    // Same document shape the admin support list reads; "open" lands in its pending tab.
+    // Same document shape the admin support list reads. New tickets start as OPEN, which the admin
+    // Pending tab and badge count together with legacy "pending" tickets (TicketStatuses.WAITING).
     fun createTicket(
         clientId: String,
         subject: String,
