@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tamisknits.models.OrderStatusConfig
 import com.example.tamisknits.models.Orders
+import com.example.tamisknits.models.nextStatus
+import com.example.tamisknits.models.previousStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -114,7 +116,9 @@ class OrderManagementViewModel @Inject constructor(
 
     //get state of each
     fun onTabSelected(tab: OrderTab) {
-        _uiState.value = _uiState.value.copy(selectedTab = tab, searchQuery = "")
+        // A swipe that moves an order to another tab never gets its drag-end call, so clear it here.
+        _uiState.value =
+            _uiState.value.copy(selectedTab = tab, searchQuery = "", draggingOrderId = null)
     }
     //_uistate is property of mutable statflow so it can be reassigned inside thisc lass
 
@@ -127,11 +131,8 @@ class OrderManagementViewModel @Inject constructor(
     }
 
     fun advanceOrderStatus(orderId: String, currentStatus: String) {
-        val flow = statusConfigFlow.value.flow
-        val currentIndex = flow.indexOf(currentStatus) //gets indec of current status
-        if (currentIndex == -1 || currentIndex >= flow.lastIndex) return //checks if its included
-        //or checks if its already in last step so there is nothing to advance to
-        val nextStatus = flow[currentIndex + 1] //neither is true so we advance +1 status
+        // null at the last step or for a cancelled order: nothing to advance to
+        val nextStatus = statusConfigFlow.value.nextStatus(currentStatus) ?: return
 
         useCase.updateOrderStatus(
             orderId = orderId,
@@ -143,11 +144,8 @@ class OrderManagementViewModel @Inject constructor(
     }
 
     fun goBackOrderStatus(orderId: String, currentStatus: String) {
-        val flow = statusConfigFlow.value.flow
-        val currentIndex = flow.indexOf(currentStatus)
-        if (currentIndex <= 0) return
-        //as long as current index isnt the first one we could go backk
-        val prevStatus = flow[currentIndex - 1] //decrease to go back
+        // null at the first step, and for delivered or cancelled orders, which can't go back
+        val prevStatus = statusConfigFlow.value.previousStatus(currentStatus) ?: return
         useCase.updateOrderStatus(
             orderId = orderId,
             newStatus = prevStatus,
