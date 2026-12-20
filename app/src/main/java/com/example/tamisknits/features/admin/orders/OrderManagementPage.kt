@@ -20,7 +20,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,25 +36,32 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.tamisknits.dialogs.ConfirmationDialog
 import com.example.tamisknits.dialogs.ConfirmationStyle
+import com.example.tamisknits.models.OrderStatusConfig
+import com.example.tamisknits.models.OrderStatuses
 import com.example.tamisknits.models.Orders
+import com.example.tamisknits.models.nextStatus
+import com.example.tamisknits.models.previousStatus
 import com.example.tamisknits.theme.AppColors
+import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.ui.components.AppSearchBar
 import com.example.tamisknits.ui.components.DragToAdvanceRow
 import com.example.tamisknits.ui.components.PageHeader
@@ -86,7 +96,7 @@ fun OrderManagementPage(
         uiState = uiState,
         orders = orders,
         pendingCount = pendingCount,
-        statusFlow = statusConfig.flow,
+        statusConfig = statusConfig,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         //That :: is shorthand in Kotlin for "pass this function itself as a value,
         onFilterSelected = viewModel::onFilterSelected,
@@ -111,7 +121,7 @@ private fun OrderManagementUI(// hol declarations to fill in data fo2 with types
     uiState: OrderManagementUiState,
     orders: List<Orders>,
     pendingCount: Int,
-    statusFlow: List<String>,
+    statusConfig: OrderStatusConfig,
     onSearchQueryChange: (String) -> Unit,
     onFilterSelected: (OrderFilter) -> Unit,
     onTabSelected: (OrderTab) -> Unit,
@@ -137,6 +147,8 @@ private fun OrderManagementUI(// hol declarations to fill in data fo2 with types
     }
     val scope = rememberCoroutineScope()
     val previousStatuses = remember { mutableMapOf<String, String>() }
+    // One-time hint for this session; comes back after the app is restarted.
+    var showBoardHint by rememberSaveable { mutableStateOf(true) }
 
     Box(
         modifier = Modifier
@@ -174,6 +186,9 @@ private fun OrderManagementUI(// hol declarations to fill in data fo2 with types
             )
             HorizontalDivider(color = AppColors.DividerLight)
 
+            if (showBoardHint) {
+                BoardHint(onDismiss = { showBoardHint = false })
+            }
 
 
             if (uiState.isLoading) {
@@ -193,17 +208,19 @@ private fun OrderManagementUI(// hol declarations to fill in data fo2 with types
                         Spacer(Modifier.height(8.dp))
                     }
                     items(orders, key = { it.orderId }) { order ->
-                        val currentIndex = statusFlow.indexOf(order.status)
+                        val nextStatus = statusConfig.nextStatus(order.status)
+                        val prevStatus = statusConfig.previousStatus(order.status)
 
                         OrderCard(
                             order = order,
                             calculatedTotal = uiState.calculatedTotals[order.orderId] ?: 0.0,
                             isDragging = uiState.draggingOrderId == order.orderId,
-                            statusFlow = statusFlow,
+                            statusFlow = statusConfig.flow,
+                            nextStatus = nextStatus,
+                            previousStatus = prevStatus,
                             onDragStart = { onDragStart(order.orderId) },
                             onDragEnd = { onDragEnd() },
                             onAdvance = {
-                                val nextStatus = statusFlow.getOrNull(currentIndex + 1)
                                 if (nextStatus != null) {
                                     val label = nextStatus.replace("_", " ")
                                         .replaceFirstChar { it.uppercase() }
@@ -218,7 +235,6 @@ private fun OrderManagementUI(// hol declarations to fill in data fo2 with types
                                 onAdvance(order.orderId, order.status)
                             },
                             onGoBack = {
-                                val prevStatus = statusFlow.getOrNull(currentIndex - 1)
                                 if (prevStatus != null) {
                                     val label = prevStatus.replace("_", " ")
                                         .replaceFirstChar { it.uppercase() }
@@ -298,7 +314,12 @@ private fun FilterChipRow(selected: OrderFilter, onSelect: (OrderFilter) -> Unit
             FilterChip(
                 selected = selected == filter,
                 onClick = { onSelect(filter) },
-                label = { Text(filter.label(), fontSize = 13.sp) },
+                label = {
+                    Text(
+                        filter.label(),
+                        style = AppTextStyles.BodySmall.copy(color = Color.Unspecified)
+                    )
+                },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = AppColors.Terracotta,
                     selectedLabelColor = AppColors.OnTerracotta,
@@ -330,6 +351,8 @@ private fun OrderCard(
     calculatedTotal: Double,
     isDragging: Boolean,
     statusFlow: List<String>,
+    nextStatus: String?,
+    previousStatus: String?,
     onDragStart: () -> Unit,
     onDragEnd: () -> Unit,
     onAdvance: () -> Unit,
@@ -359,14 +382,11 @@ private fun OrderCard(
                 Column {
                     Text(
                         text = "Order #${order.orderId.take(8).uppercase()}",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = AppColors.TextDark
+                        style = AppTextStyles.Label.copy(color = AppColors.TextDark),
                     )
                     Text(
                         text = if (order.isCustomOrder) "✦ Custom order" else "Standard order",
-                        fontSize = 12.sp,
-                        color = if (order.isCustomOrder) AppColors.Terracotta else AppColors.TextMuted
+                        style = AppTextStyles.Caption.copy(color = if (order.isCustomOrder) AppColors.Terracotta else AppColors.TextMuted),
                     )
                 }
                 val (label, color) = orderStatusPillStyle(order.status)
@@ -405,13 +425,19 @@ private fun OrderCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                if (order.status != "cancelled") {
+                if (nextStatus != null || previousStatus != null) {
                     DragToAdvanceRow(
                         itemKey = order.orderId,
-                        onAdvance = onAdvance,
-                        onGoBack = onGoBack,
+                        // A direction that isn't allowed does nothing when dragged.
+                        onAdvance = if (nextStatus != null) onAdvance else ({}),
+                        onGoBack = if (previousStatus != null) onGoBack else ({}),
                         onDragStart = onDragStart,
-                        onDragEnd = onDragEnd
+                        onDragEnd = onDragEnd,
+                        startOnLongPress = false,
+                        label = nextStatus?.let { "Swipe → ${OrderStatuses.actionLabel(it)}" }
+                            ?: "Swipe ← Move back to ${
+                                OrderStatuses.label(previousStatus!!).lowercase()
+                            }"
                     )
                 } else {
                     Spacer(Modifier.width(1.dp))
@@ -430,6 +456,41 @@ private fun OrderCard(
                             tint = AppColors.Cancelled,
                             modifier = Modifier.size(18.dp)
                         )
+                    }
+                }
+            }
+
+            // Buttons do the same as swiping, for admins who don't find the swipe.
+            if (nextStatus != null || previousStatus != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    if (previousStatus != null) {
+                        IconButton(onClick = onGoBack, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Undo,
+                                contentDescription = "Move back to ${
+                                    OrderStatuses.label(
+                                        previousStatus
+                                    ).lowercase()
+                                }",
+                                tint = AppColors.TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.width(1.dp))
+                    }
+                    if (nextStatus != null) {
+                        TextButton(onClick = onAdvance) {
+                            Text(
+                                OrderStatuses.actionLabel(nextStatus),
+                                style = AppTextStyles.Label.copy(color = AppColors.Terracotta)
+                            )
+                        }
                     }
                 }
             }
@@ -491,7 +552,7 @@ private fun StatusProgressBar(currentStatus: String, statusFlow: List<String>) {
 
         statusFlow.forEach { status ->
             val label = status.replace("_", " ").replaceFirstChar { it.uppercase() }
-            Text(label, fontSize = 9.sp, color = AppColors.TextMuted)
+            Text(label, style = AppTextStyles.Caption.copy(color = AppColors.TextMuted))
         }
     }
 }
@@ -500,14 +561,47 @@ private fun StatusProgressBar(currentStatus: String, statusFlow: List<String>) {
 @Composable
 private fun LabelValue(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, fontSize = 11.sp, color = AppColors.TextMuted)
+        Text(label, style = AppTextStyles.Caption.copy(color = AppColors.TextMuted))
         Text(
             text = value,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextDark
+            style = AppTextStyles.Label.copy(color = AppColors.TextDark),
 
         )
+    }
+}
+
+
+@Composable
+private fun BoardHint(onDismiss: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(AppColors.DragBackground)
+            .padding(start = 14.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Default.DragHandle,
+            contentDescription = null,
+            tint = AppColors.TextMuted,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "Swipe an order or tap its button to move it to the next step.",
+            style = AppTextStyles.BodySmall.copy(color = AppColors.TextSecondary),
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onDismiss) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = "Dismiss hint",
+                tint = AppColors.TextMuted,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
@@ -524,9 +618,9 @@ private fun EmptyState(tab: OrderTab) {
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
 
-            Text(emoji, fontSize = 40.sp)
+            Text(emoji, style = AppTextStyles.Display.copy(color = Color.Unspecified))
             Spacer(Modifier.height(8.dp))
-            Text(message, color = AppColors.TextMuted, fontSize = 15.sp)
+            Text(message, style = AppTextStyles.Body.copy(color = AppColors.TextMuted))
         }
     }
 }

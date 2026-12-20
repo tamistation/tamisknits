@@ -20,11 +20,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.tamisknits.theme.AppColors
-import com.example.tamisknits.theme.Fraunces
+import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.ui.components.PageHeader
 
 @Composable
@@ -109,10 +107,7 @@ private fun EditUserUI(
 
             Text(
                 text = "Personal Information",
-                fontSize = 18.sp,
-                fontFamily = Fraunces,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextDark
+                style = AppTextStyles.Subtitle.copy(color = AppColors.TextDark),
             )
 
             Spacer(modifier = Modifier.height(16.dp))

@@ -36,15 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.tamisknits.dialogs.ConfirmationDialog
 import com.example.tamisknits.features.client.ui.components.ClientImage
 import com.example.tamisknits.features.client.ui.image.ClientImageResolver
 import com.example.tamisknits.models.Products
 import com.example.tamisknits.theme.AppColors
-import com.example.tamisknits.theme.Fraunces
+import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.ui.Loader
 import com.example.tamisknits.ui.components.AppSearchBar
 import com.example.tamisknits.ui.components.PageHeader
@@ -267,18 +265,14 @@ private fun EmptyProductsState() {
 
             Text(
                 text = "No products found",
-                fontSize = 16.sp,
-                fontFamily = Fraunces,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextDark
+                style = AppTextStyles.Subtitle.copy(color = AppColors.TextDark),
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
                 text = "Try another search or category",
-                fontSize = 13.sp,
-                color = AppColors.TextMuted
+                style = AppTextStyles.BodySmall.copy(color = AppColors.TextMuted),
             )
         }
     }
@@ -340,39 +334,31 @@ private fun ProductCard(
 
                 Text(
                     text = product.name,
-                    fontSize = 17.sp,
-                    fontFamily = Fraunces,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.TextDark
+                    style = AppTextStyles.Subtitle.copy(color = AppColors.TextDark),
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
                     text = product.category,
-                    fontSize = 13.sp,
-                    color = AppColors.TextMuted
+                    style = AppTextStyles.BodySmall.copy(color = AppColors.TextMuted),
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
                     text = "${product.variants.size} variants",
-                    fontSize = 13.sp,
-                    color = AppColors.TextDark
+                    style = AppTextStyles.BodySmall.copy(color = AppColors.TextDark),
                 )
 
                 Text(
                     text = "Stock: $totalStock",
-                    fontSize = 13.sp,
-                    color = AppColors.TextDark
+                    style = AppTextStyles.BodySmall.copy(color = AppColors.TextDark),
                 )
 
                 Text(
                     text = priceText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.Terracotta
+                    style = AppTextStyles.Label.copy(color = AppColors.Terracotta),
                 )
             }
 

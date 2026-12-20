@@ -39,13 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.tamisknits.models.User
 import com.example.tamisknits.models.UserStatuses
 import com.example.tamisknits.models.isAdmin
 import com.example.tamisknits.theme.AppColors
+import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.theme.CormorantGaramond
 import com.example.tamisknits.ui.components.PageHeader
 
@@ -254,10 +255,10 @@ private fun UserInfoCard(
             text = user.name.ifBlank { "Unnamed User" },
             modifier = Modifier.fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            color = AppColors.TextDark,
-            fontSize = 26.sp,
-            fontFamily = CormorantGaramond,
-            fontWeight = FontWeight.SemiBold,
+            style = AppTextStyles.Display.copy(
+                fontFamily = CormorantGaramond,
+                color = AppColors.TextDark
+            ),
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -266,8 +267,7 @@ private fun UserInfoCard(
             text = user.email,
             modifier = Modifier.fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            color = AppColors.TextMuted,
-            fontSize = 13.sp,
+            style = AppTextStyles.BodySmall.copy(color = AppColors.TextMuted),
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -291,9 +291,8 @@ private fun UserInfoCard(
         ) {
             Text(
                 text = "Status",
-                color = AppColors.TextMuted,
-                fontSize = 13.sp,
                 modifier = Modifier.weight(1f),
+                style = AppTextStyles.BodySmall.copy(color = AppColors.TextMuted),
             )
 
             StatusBadge(status = user.status)
@@ -314,16 +313,13 @@ private fun UserDetailRow(
     ) {
         Text(
             text = label,
-            color = AppColors.TextMuted,
-            fontSize = 13.sp,
             modifier = Modifier.weight(1f),
+            style = AppTextStyles.BodySmall.copy(color = AppColors.TextMuted),
         )
 
         Text(
             text = value,
-            color = AppColors.TextDark,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = AppTextStyles.Label.copy(color = AppColors.TextDark),
         )
     }
 }
@@ -360,9 +356,7 @@ private fun StatusBadge(
 
         Text(
             text = if (isBlocked) "Blocked" else "Active",
-            color = contentColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = AppTextStyles.LabelSmall.copy(color = contentColor),
         )
     }
 }
@@ -410,8 +404,7 @@ private fun ActionButton(
 
         Text(
             text = text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = AppTextStyles.Label.copy(color = Color.Unspecified),
         )
     }
 }
@@ -461,8 +454,7 @@ private fun ErrorState(
 
             Text(
                 text = message,
-                color = AppColors.TextMuted,
-                fontSize = 13.sp,
+                style = AppTextStyles.BodySmall.copy(color = AppColors.TextMuted),
             )
 
             Spacer(modifier = Modifier.height(12.dp))

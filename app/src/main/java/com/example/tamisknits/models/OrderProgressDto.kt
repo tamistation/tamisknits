@@ -11,6 +11,30 @@ object OrderStatuses {
 
     fun label(status: String): String =
         status.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+    // Admin orders board: what moving an order INTO this status is called.
+    fun actionLabel(status: String): String = when (status) {
+        CONFIRMED -> "Confirm order"
+        SHIPPED -> "Mark shipped"
+        IN_TRANSIT -> "Mark on the way"
+        DELIVERED -> "Mark delivered"
+        else -> "Move to ${label(status).lowercase()}"
+    }
+}
+
+// Admin orders board: the next step for an order, or null at the end of the flow or once cancelled.
+fun OrderStatusConfig.nextStatus(status: String): String? {
+    if (status == OrderStatuses.CANCELLED) return null
+    val index = flow.indexOf(status)
+    return if (index == -1) null else flow.getOrNull(index + 1)
+}
+
+// Admin orders board: the step to move back to, or null. Delivered and cancelled orders can't go
+// back (walking a delivered order back to pending would return its stock).
+fun OrderStatusConfig.previousStatus(status: String): String? {
+    if (status == OrderStatuses.DELIVERED || status == OrderStatuses.CANCELLED) return null
+    val index = flow.indexOf(status)
+    return if (index <= 0) null else flow[index - 1]
 }
 
 enum class ClientOrderTab(val title: String) {

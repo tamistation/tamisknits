@@ -32,16 +32,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.tamisknits.models.User
 import com.example.tamisknits.models.UserStatuses
 import com.example.tamisknits.theme.AppColors
-import com.example.tamisknits.theme.Fraunces
+import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.ui.components.AppSearchBar
 import com.example.tamisknits.ui.components.PageHeader
 
@@ -250,9 +250,7 @@ private fun UserTab(
         ) {
             Text(
                 text = count.toString(),
-                color = if (selected) AppColors.Surface else AppColors.Terracotta,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+                style = AppTextStyles.LabelSmall.copy(color = if (selected) AppColors.Surface else AppColors.Terracotta),
             )
         }
     }
@@ -298,25 +296,21 @@ private fun UserCard(
         ) {
             Text(
                 text = user.name.ifBlank { "Unnamed User" },
-                color = AppColors.TextDark,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
+                style = AppTextStyles.Label.copy(color = AppColors.TextDark),
             )
 
             Spacer(modifier = Modifier.height(3.dp))
 
             Text(
                 text = user.email,
-                color = AppColors.TextMuted,
-                fontSize = 12.sp
+                style = AppTextStyles.Caption.copy(color = AppColors.TextMuted),
             )
 
             if (user.phone.isNotBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = user.phone,
-                    color = AppColors.TextMuted,
-                    fontSize = 12.sp
+                    style = AppTextStyles.Caption.copy(color = AppColors.TextMuted),
                 )
             }
 
@@ -357,9 +351,7 @@ private fun StatusBadge(status: String) {
 
         Text(
             text = if (isBlocked) "Blocked" else "Active",
-            color = contentColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold
+            style = AppTextStyles.LabelSmall.copy(color = contentColor),
         )
     }
 }
@@ -393,9 +385,7 @@ private fun EmptyUsersState(
                         UserManagementTab.DELIVERY -> "No delivery partners yet"
                     }
                 },
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                fontFamily = Fraunces
+                style = AppTextStyles.Subtitle.copy(color = Color.Unspecified),
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -406,7 +396,7 @@ private fun EmptyUsersState(
                 } else {
                     "Users will appear here when they are added."
                 },
-                fontSize = 13.sp
+                style = AppTextStyles.BodySmall.copy(color = Color.Unspecified),
             )
         }
     }
