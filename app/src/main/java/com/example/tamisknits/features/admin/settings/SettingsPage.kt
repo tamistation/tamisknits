@@ -33,11 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.tamisknits.dialogs.ConfirmationDialog
 import com.example.tamisknits.theme.AppColors
+import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.ui.components.PageHeader
 import com.google.firebase.auth.FirebaseAuth
 
@@ -143,10 +142,8 @@ private fun SettingsSection(title: String, items: List<SettingsItem>) {
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         Text(
             text = title.uppercase(),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextMuted,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+            style = AppTextStyles.LabelSmall.copy(color = AppColors.TextMuted),
         )
 
         Column(
@@ -191,20 +188,20 @@ private fun SettingsRow(item: SettingsItem) {
         ) {
             Text(
                 text = item.title,
-                color = if (item.destructive) AppColors.ErrorRed else AppColors.TextDark,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
+                style = AppTextStyles.Label.copy(color = if (item.destructive) AppColors.ErrorRed else AppColors.TextDark),
             )
             Text(
                 text = item.subtitle,
-                color = AppColors.TextMuted,
-                fontSize = 12.sp
+                style = AppTextStyles.Caption.copy(color = AppColors.TextMuted),
             )
         }
 
         if (item.badgeCount > 0) {
             Badge(containerColor = AppColors.Terracotta) {
-                Text("${item.badgeCount}", color = AppColors.OnTerracotta, fontSize = 11.sp)
+                Text(
+                    "${item.badgeCount}",
+                    style = AppTextStyles.Caption.copy(color = AppColors.OnTerracotta)
+                )
             }
             Spacer(modifier = Modifier.size(6.dp))
         }

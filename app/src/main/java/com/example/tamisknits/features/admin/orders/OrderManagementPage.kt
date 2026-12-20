@@ -45,13 +45,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.tamisknits.dialogs.ConfirmationDialog
 import com.example.tamisknits.dialogs.ConfirmationStyle
 import com.example.tamisknits.models.Orders
 import com.example.tamisknits.theme.AppColors
+import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.ui.components.AppSearchBar
 import com.example.tamisknits.ui.components.DragToAdvanceRow
 import com.example.tamisknits.ui.components.PageHeader
@@ -298,7 +297,12 @@ private fun FilterChipRow(selected: OrderFilter, onSelect: (OrderFilter) -> Unit
             FilterChip(
                 selected = selected == filter,
                 onClick = { onSelect(filter) },
-                label = { Text(filter.label(), fontSize = 13.sp) },
+                label = {
+                    Text(
+                        filter.label(),
+                        style = AppTextStyles.BodySmall.copy(color = Color.Unspecified)
+                    )
+                },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = AppColors.Terracotta,
                     selectedLabelColor = AppColors.OnTerracotta,
@@ -359,14 +363,11 @@ private fun OrderCard(
                 Column {
                     Text(
                         text = "Order #${order.orderId.take(8).uppercase()}",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = AppColors.TextDark
+                        style = AppTextStyles.Label.copy(color = AppColors.TextDark),
                     )
                     Text(
                         text = if (order.isCustomOrder) "✦ Custom order" else "Standard order",
-                        fontSize = 12.sp,
-                        color = if (order.isCustomOrder) AppColors.Terracotta else AppColors.TextMuted
+                        style = AppTextStyles.Caption.copy(color = if (order.isCustomOrder) AppColors.Terracotta else AppColors.TextMuted),
                     )
                 }
                 val (label, color) = orderStatusPillStyle(order.status)
@@ -491,7 +492,7 @@ private fun StatusProgressBar(currentStatus: String, statusFlow: List<String>) {
 
         statusFlow.forEach { status ->
             val label = status.replace("_", " ").replaceFirstChar { it.uppercase() }
-            Text(label, fontSize = 9.sp, color = AppColors.TextMuted)
+            Text(label, style = AppTextStyles.Caption.copy(color = AppColors.TextMuted))
         }
     }
 }
@@ -500,12 +501,10 @@ private fun StatusProgressBar(currentStatus: String, statusFlow: List<String>) {
 @Composable
 private fun LabelValue(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, fontSize = 11.sp, color = AppColors.TextMuted)
+        Text(label, style = AppTextStyles.Caption.copy(color = AppColors.TextMuted))
         Text(
             text = value,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextDark
+            style = AppTextStyles.Label.copy(color = AppColors.TextDark),
 
         )
     }
@@ -524,9 +523,9 @@ private fun EmptyState(tab: OrderTab) {
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
 
-            Text(emoji, fontSize = 40.sp)
+            Text(emoji, style = AppTextStyles.Display.copy(color = Color.Unspecified))
             Spacer(Modifier.height(8.dp))
-            Text(message, color = AppColors.TextMuted, fontSize = 15.sp)
+            Text(message, style = AppTextStyles.Body.copy(color = AppColors.TextMuted))
         }
     }
 }

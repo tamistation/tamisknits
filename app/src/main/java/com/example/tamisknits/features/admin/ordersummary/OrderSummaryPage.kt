@@ -1,7 +1,6 @@
 package com.example.tamisknits.features.admin.ordersummary
 
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,14 +50,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.tamisknits.features.client.ui.image.ClientImageResolver
 import com.example.tamisknits.models.OrderItem
 import com.example.tamisknits.models.OrderStatuses
 import com.example.tamisknits.models.User
 import com.example.tamisknits.theme.AppColors
-import com.example.tamisknits.theme.Fraunces
+import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.ui.components.AppSnackbarHost
 import com.example.tamisknits.ui.components.MessageEffect
 import com.example.tamisknits.ui.components.PageHeader
@@ -140,7 +138,10 @@ private fun OrderSummaryUI(
 
                 uiState.errorMessage != null -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(uiState.errorMessage, color = AppColors.TextMuted, fontSize = 15.sp)
+                        Text(
+                            uiState.errorMessage,
+                            style = AppTextStyles.Body.copy(color = AppColors.TextMuted)
+                        )
                     }
                 }
                 uiState.order != null -> {
@@ -210,10 +211,7 @@ private fun OrderSummaryContent(
                     ) {
                         Text(
                             text = "Order #${uiState.order!!.orderId.take(8).uppercase()}",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 18.sp,
-                            fontFamily = Fraunces,
-                            color = AppColors.TextDark
+                            style = AppTextStyles.Subtitle.copy(color = AppColors.TextDark),
                         )
                         val (label, color) = summaryStatusPillStyle(uiState.order!!.status)
                         StatusPill(label = label, color = color)
@@ -221,15 +219,13 @@ private fun OrderSummaryContent(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = if (uiState.order!!.isCustomOrder) "✦ Custom order" else "Standard order",
-                        fontSize = 13.sp,
-                        color = if (uiState.order!!.isCustomOrder) AppColors.Terracotta else AppColors.TextMuted
+                        style = AppTextStyles.BodySmall.copy(color = if (uiState.order!!.isCustomOrder) AppColors.Terracotta else AppColors.TextMuted),
                     )
                     if (uiState.order!!.stockDeducted) {
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = "✓ Stock reserved",
-                            fontSize = 12.sp,
-                            color = AppColors.Delivered
+                            style = AppTextStyles.Caption.copy(color = AppColors.Delivered),
                         )
                     }
                 }
@@ -276,9 +272,7 @@ private fun OrderSummaryContent(
         item {
             Text(
                 "Items (${uiState.items.sumOf { it.quantity }})",
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                color = AppColors.TextDark
+                style = AppTextStyles.Label.copy(color = AppColors.TextDark),
             )
         }
 
@@ -324,13 +318,11 @@ private fun DeliveryIssueCard(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Driver reported a problem",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = AppColors.TextDark
+                    style = AppTextStyles.Label.copy(color = AppColors.TextDark),
                 )
             }
             Spacer(Modifier.height(6.dp))
-            Text(issue, fontSize = 14.sp, color = AppColors.TextDark)
+            Text(issue, style = AppTextStyles.Body.copy(color = AppColors.TextDark))
             Spacer(Modifier.height(12.dp))
             SecondaryButton(
                 text = if (isResolving) "Resolving…" else "Issue resolved",
@@ -369,9 +361,7 @@ private fun DeliveryCard(
         Column(Modifier.padding(16.dp)) {
             Text(
                 "Delivery",
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                color = AppColors.TextDark
+                style = AppTextStyles.Label.copy(color = AppColors.TextDark),
             )
             Spacer(Modifier.height(8.dp))
             SummaryRow("Driver", driverLabel)
@@ -395,8 +385,7 @@ private fun DeliveryCard(
                     "Drivers can't be assigned to ${
                         OrderStatuses.label(order.status).lowercase()
                     } orders.",
-                    fontSize = 12.sp,
-                    color = AppColors.TextMuted
+                    style = AppTextStyles.Caption.copy(color = AppColors.TextMuted),
                 )
             }
         }
@@ -452,17 +441,21 @@ private fun DriverPickerDialog(
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     driver.name.ifBlank { "Unnamed driver" },
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = AppColors.TextDark
+                                    style = AppTextStyles.Label.copy(color = AppColors.TextDark),
                                 )
                                 val detail = driver.phone.ifBlank { driver.email }
                                 if (detail.isNotBlank()) {
-                                    Text(detail, fontSize = 12.sp, color = AppColors.TextMuted)
+                                    Text(
+                                        detail,
+                                        style = AppTextStyles.Caption.copy(color = AppColors.TextMuted)
+                                    )
                                 }
                             }
                             if (driver.uid == currentDriverId) {
-                                Text("Current", fontSize = 12.sp, color = AppColors.TextMuted)
+                                Text(
+                                    "Current",
+                                    style = AppTextStyles.Caption.copy(color = AppColors.TextMuted)
+                                )
                             }
                         }
                     }
@@ -521,15 +514,11 @@ private fun OrderBreakdownCard(
             ) {
                 Text(
                     "Total",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = AppColors.TextDark
+                    style = AppTextStyles.Label.copy(color = AppColors.TextDark),
                 )
                 Text(
                     "$${"%.2f".format(total)}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = AppColors.Terracotta
+                    style = AppTextStyles.Price.copy(color = AppColors.Terracotta),
                 )
             }
         }
@@ -564,9 +553,7 @@ private fun OrderItemRow(item: OrderItem) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = AppColors.TextDark
+                    style = AppTextStyles.Label.copy(color = AppColors.TextDark),
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -574,23 +561,19 @@ private fun OrderItemRow(item: OrderItem) {
                         item.size.takeIf { it.isNotBlank() },
                         item.color.takeIf { it.isNotBlank() }
                     ).joinToString(" • "),
-                    fontSize = 12.sp,
-                    color = AppColors.TextMuted
+                    style = AppTextStyles.Caption.copy(color = AppColors.TextMuted),
                 )
             }
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "$${item.price}",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = AppColors.TextDark
+                    style = AppTextStyles.Label.copy(color = AppColors.TextDark),
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = "Qty ${item.quantity}",
-                    fontSize = 12.sp,
-                    color = AppColors.TextMuted
+                    style = AppTextStyles.Caption.copy(color = AppColors.TextMuted),
                 )
             }
         }
@@ -603,8 +586,8 @@ private fun SummaryRow(label: String, value: String) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, fontSize = 13.sp, color = AppColors.TextMuted)
-        Text(value, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AppColors.TextDark)
+        Text(label, style = AppTextStyles.BodySmall.copy(color = AppColors.TextMuted))
+        Text(value, style = AppTextStyles.Label.copy(color = AppColors.TextDark))
     }
 }
 
