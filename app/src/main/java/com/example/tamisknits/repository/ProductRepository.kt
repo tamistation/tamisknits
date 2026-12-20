@@ -105,6 +105,11 @@ class ProductRepository(
 
     // get single product
     fun getProduct(productId: String, onSuccess: (Products) -> Unit, onFailure: (String) -> Unit) {
+        // document("") throws (not a valid path), e.g. for a custom order item with no product.
+        if (productId.isBlank()) {
+            onFailure("Product not found")
+            return
+        }
         firestore.collection("Products").document(productId)
             .get()
             .addOnSuccessListener { doc ->

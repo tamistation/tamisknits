@@ -59,6 +59,8 @@ import com.example.tamisknits.features.client.common.ClientFormat
 import com.example.tamisknits.features.delivery.common.DeliveryContact
 import com.example.tamisknits.models.ClientCustomizationRequest
 import com.example.tamisknits.models.CustomizationStatuses
+import com.example.tamisknits.models.OrderStatuses
+import com.example.tamisknits.models.Orders
 import com.example.tamisknits.models.User
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.theme.AppDimens
@@ -80,7 +82,8 @@ import com.example.tamisknits.ui.components.StatusPill
 @Composable
 fun CustomRequestAdminDetailsPage(
     viewModel: CustomRequestAdminDetailsViewModel,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onOpenOrder: (orderId: String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -120,7 +123,13 @@ fun CustomRequestAdminDetailsPage(
                     message = "It may have been deleted."
                 )
 
-                else -> DetailsContent(request, uiState.client, uiState.productName)
+                else -> DetailsContent(
+                    request = request,
+                    client = uiState.client,
+                    productName = uiState.productName,
+                    linkedOrder = uiState.linkedOrder,
+                    onOpenOrder = onOpenOrder
+                )
             }
         }
     }
@@ -169,7 +178,9 @@ fun CustomRequestAdminDetailsPage(
 private fun DetailsContent(
     request: ClientCustomizationRequest,
     client: User?,
-    productName: String?
+    productName: String?,
+    linkedOrder: Orders?,
+    onOpenOrder: (String) -> Unit
 ) {
     val data = request.request
     val context = LocalContext.current
@@ -310,6 +321,46 @@ private fun DetailsContent(
                 if (data.adminNote.isNotBlank()) {
                     Text(data.adminNote, style = AppTextStyles.Body)
                 }
+            }
+        }
+
+        // The order the client placed when accepting the quote
+        if (data.orderId.isNotBlank()) {
+            val isCancelled = linkedOrder?.status == OrderStatuses.CANCELLED
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Linked order", style = AppTextStyles.Caption)
+                        Text(
+                            "Order #${data.orderId.take(8).uppercase()}",
+                            style = AppTextStyles.Subtitle
+                        )
+                    }
+                    if (isCancelled) {
+                        StatusPill(
+                            "Order cancelled",
+                            AppColors.orderStatusColor(OrderStatuses.CANCELLED)
+                        )
+                    } else if (linkedOrder != null) {
+                        StatusPill(
+                            OrderStatuses.label(linkedOrder.status),
+                            AppColors.orderStatusColor(linkedOrder.status)
+                        )
+                    }
+                }
+                if (isCancelled) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "The client cancelled this order. They can send a new request.",
+                        style = AppTextStyles.BodySmall
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                SecondaryButton(
+                    text = "Open order summary",
+                    onClick = { onOpenOrder(data.orderId) },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 

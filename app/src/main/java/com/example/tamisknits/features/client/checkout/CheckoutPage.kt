@@ -1,21 +1,13 @@
 package com.example.tamisknits.features.client.checkout
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -27,18 +19,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocalOffer
-import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.ShoppingBag
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -64,11 +50,12 @@ import com.example.tamisknits.dialogs.ConfirmationDialog
 import com.example.tamisknits.dialogs.ConfirmationStyle
 import com.example.tamisknits.features.client.cart.PriceSummary
 import com.example.tamisknits.features.client.common.ClientFormat
-import com.example.tamisknits.features.client.ui.components.AddressForm
+import com.example.tamisknits.features.client.ui.components.AddressStep
+import com.example.tamisknits.features.client.ui.components.PaymentOption
 import com.example.tamisknits.features.client.ui.components.ProductImage
+import com.example.tamisknits.features.client.ui.components.StepHeader
 import com.example.tamisknits.models.CartLine
 import com.example.tamisknits.models.PaymentMethods
-import com.example.tamisknits.models.SavedAddress
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.theme.AppDimens
 import com.example.tamisknits.theme.AppShapes
@@ -170,75 +157,21 @@ private fun CheckoutContent(uiState: CheckoutUiState, viewModel: CheckoutViewMod
                 .padding(horizontal = AppDimens.ScreenPadding, vertical = 8.dp)
         ) {
             StepHeader(1, "Delivery address")
-            AnimatedContent(
-                targetState = uiState.isAddingNewAddress,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "addressMode"
-            ) { addingNew ->
-                if (addingNew) {
-                    Column {
-                        AddressForm(
-                            address = uiState.addressForm,
-                            onChange = viewModel::onAddressFormChange,
-                            showPhone = false,
-                            fullNameError = uiState.fieldErrors[CheckoutField.FULL_NAME],
-                            streetError = uiState.fieldErrors[CheckoutField.STREET],
-                            cityError = uiState.fieldErrors[CheckoutField.CITY]
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable { viewModel.onSaveNewAddressChange(!uiState.saveNewAddress) }
-                        ) {
-                            Checkbox(
-                                checked = uiState.saveNewAddress,
-                                onCheckedChange = viewModel::onSaveNewAddressChange,
-                                colors = CheckboxDefaults.colors(checkedColor = AppColors.Terracotta)
-                            )
-                            Text("Save this address for next time", style = AppTextStyles.Body)
-                        }
-                        if (uiState.addresses.isNotEmpty()) {
-                            Text(
-                                "Use a saved address instead",
-                                style = AppTextStyles.LabelSmall.copy(color = AppColors.Terracotta),
-                                modifier = Modifier
-                                    .clip(AppShapes.Pill)
-                                    .clickable(onClick = viewModel::cancelNewAddress)
-                                    .padding(vertical = 8.dp, horizontal = 4.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        uiState.addresses.forEach { address ->
-                            SelectableAddress(
-                                address = address,
-                                selected = address.addressId == uiState.selectedAddressId,
-                                onClick = { viewModel.selectAddress(address.addressId) }
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(AppShapes.CardSmall)
-                                .border(1.dp, AppColors.Outline, AppShapes.CardSmall)
-                                .clickable(onClick = viewModel::startNewAddress)
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Rounded.Add,
-                                contentDescription = null,
-                                tint = AppColors.Terracotta
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                "Add a new address",
-                                style = AppTextStyles.Label.copy(color = AppColors.Terracotta)
-                            )
-                        }
-                    }
-                }
-            }
+            AddressStep(
+                addresses = uiState.addresses,
+                selectedAddressId = uiState.selectedAddressId,
+                isAddingNewAddress = uiState.isAddingNewAddress,
+                addressForm = uiState.addressForm,
+                saveNewAddress = uiState.saveNewAddress,
+                fullNameError = uiState.fieldErrors[CheckoutField.FULL_NAME],
+                streetError = uiState.fieldErrors[CheckoutField.STREET],
+                cityError = uiState.fieldErrors[CheckoutField.CITY],
+                onSelectAddress = viewModel::selectAddress,
+                onStartNewAddress = viewModel::startNewAddress,
+                onCancelNewAddress = viewModel::cancelNewAddress,
+                onAddressFormChange = viewModel::onAddressFormChange,
+                onSaveNewAddressChange = viewModel::onSaveNewAddressChange
+            )
 
             Spacer(Modifier.height(28.dp))
             StepHeader(2, "Contact phone")
@@ -384,111 +317,6 @@ private fun PromoCodeSection(uiState: CheckoutUiState, viewModel: CheckoutViewMo
                 }
             )
         }
-    }
-}
-
-@Composable
-private fun StepHeader(number: Int, title: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(bottom = 12.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(AppColors.Terracotta),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                number.toString(),
-                style = AppTextStyles.LabelSmall.copy(color = AppColors.OnTerracotta)
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        Text(title, style = AppTextStyles.Subtitle)
-    }
-}
-
-@Composable
-private fun SelectableAddress(address: SavedAddress, selected: Boolean, onClick: () -> Unit) {
-    val border by animateColorAsState(
-        if (selected) AppColors.Terracotta else AppColors.Outline,
-        label = "addressBorder"
-    )
-    val background by animateColorAsState(
-        if (selected) AppColors.Blush.copy(alpha = 0.5f) else AppColors.Surface,
-        label = "addressBackground"
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AppShapes.CardSmall)
-            .background(background)
-            .border(if (selected) 1.5.dp else 1.dp, border, AppShapes.CardSmall)
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            colors = RadioButtonDefaults.colors(selectedColor = AppColors.Terracotta)
-        )
-        Spacer(Modifier.width(4.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(address.label, style = AppTextStyles.Label)
-                if (address.isDefault) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Default",
-                        style = AppTextStyles.Caption.copy(color = AppColors.Terracotta),
-                        modifier = Modifier
-                            .clip(AppShapes.Pill)
-                            .background(AppColors.Blush)
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
-            }
-            Text(address.fullName, style = AppTextStyles.BodySmall)
-            Text(
-                address.singleLine,
-                style = AppTextStyles.BodySmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun PaymentOption(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AppShapes.CardSmall)
-            .background(if (selected) AppColors.Blush.copy(alpha = 0.5f) else AppColors.Surface)
-            .border(
-                if (selected) 1.5.dp else 1.dp,
-                if (selected) AppColors.Terracotta else AppColors.Outline,
-                AppShapes.CardSmall
-            )
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Rounded.Payments, contentDescription = null, tint = AppColors.Terracotta)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = AppTextStyles.Label)
-            Text(subtitle, style = AppTextStyles.Caption)
-        }
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            colors = RadioButtonDefaults.colors(selectedColor = AppColors.Terracotta)
-        )
     }
 }
 

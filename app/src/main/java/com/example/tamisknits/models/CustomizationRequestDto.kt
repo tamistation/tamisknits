@@ -14,6 +14,8 @@ data class CustomizationRequest(
     val quotedPrice: Double = 0.0,
     val estimatedDays: Int = 0,
     val adminNote: String = "",
+    // The order created when the client accepted the quote ("" = no order yet).
+    val orderId: String = "",
     // Timestamps (millis, 0 = not set)
     val updatedAt: Long = 0L,
     val respondedAt: Long = 0L,

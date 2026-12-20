@@ -2,6 +2,7 @@ package com.example.tamisknits.features.admin.customrequests.details
 
 import com.example.tamisknits.features.admin.customrequests.QuoteField
 import com.example.tamisknits.models.ClientCustomizationRequest
+import com.example.tamisknits.models.Orders
 import com.example.tamisknits.models.User
 
 enum class AdminRequestAction { START_MAKING, MARK_COMPLETED }
@@ -19,6 +20,8 @@ data class CustomRequestAdminDetailsUiState(
     val request: ClientCustomizationRequest? = null,
     val client: User? = null,
     val productName: String? = null,
+    // The order created from this request, live; null until it exists / has loaded.
+    val linkedOrder: Orders? = null,
     val isSaving: Boolean = false,
     val message: String? = null,
     // Send / edit quote sheet

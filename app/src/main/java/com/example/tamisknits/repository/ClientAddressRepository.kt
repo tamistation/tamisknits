@@ -4,6 +4,7 @@ import com.example.tamisknits.models.ClientResult
 import com.example.tamisknits.models.SavedAddress
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -18,7 +19,7 @@ class ClientAddressRepository(
     fun getAddresses(clientId: String): Flow<ClientResult<List<SavedAddress>>> = callbackFlow {
         trySend(ClientResult.Loading)
         val listener = addressesOf(clientId)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 if (error != null) {
                     trySend(ClientResult.Error(error.message ?: "Couldn't load your addresses"))
                     return@addSnapshotListener

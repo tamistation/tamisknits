@@ -7,7 +7,9 @@ import javax.inject.Inject
 class PricingUseCase @Inject constructor() {
 
     companion object {
-        private const val DELIVERY_FEE = 5.0
+        // Flat delivery fee added to every order. firestore.rules checks custom orders
+        // (totalPrice == quotedPrice + 5.0) against this value: change both together.
+        const val DELIVERY_FEE = 5.0
     }
 
     fun calculatePricing(

@@ -12,20 +12,26 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,19 +40,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.tamisknits.dialogs.ConfirmationDialog
 import com.example.tamisknits.dialogs.ConfirmationStyle
+import com.example.tamisknits.features.client.cart.PriceSummary
+import com.example.tamisknits.features.client.checkout.CheckoutField
 import com.example.tamisknits.features.client.common.ClientFormat
+import com.example.tamisknits.features.client.ui.components.AddressStep
+import com.example.tamisknits.features.client.ui.components.PaymentOption
+import com.example.tamisknits.features.client.ui.components.StepHeader
 import com.example.tamisknits.models.ClientCustomizationRequest
 import com.example.tamisknits.models.CustomizationStatuses
+import com.example.tamisknits.models.OrderStatuses
+import com.example.tamisknits.models.PaymentMethods
 import com.example.tamisknits.theme.AppColors
 import com.example.tamisknits.theme.AppDimens
 import com.example.tamisknits.theme.AppShapes
 import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.ui.components.AppCard
 import com.example.tamisknits.ui.components.AppSnackbarHost
+import com.example.tamisknits.ui.components.AppTextField
 import com.example.tamisknits.ui.components.EmptyView
 import com.example.tamisknits.ui.components.ErrorView
 import com.example.tamisknits.ui.components.LoadingView
@@ -62,7 +77,8 @@ import com.example.tamisknits.ui.components.readableWidth
 @Composable
 fun CustomRequestDetailsPage(
     viewModel: CustomRequestDetailsViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onTrackOrder: (orderId: String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -70,6 +86,7 @@ fun CustomRequestDetailsPage(
     MessageEffect(uiState.message, snackbarHostState, onShown = viewModel::consumeMessage)
 
     val isQuoted = uiState.request?.status == CustomizationStatuses.QUOTED
+    val isPlacing = uiState.orderSheet?.isPlacing == true
 
     Scaffold(
         containerColor = AppColors.Surface,
@@ -77,7 +94,24 @@ fun CustomRequestDetailsPage(
         snackbarHost = { AppSnackbarHost(snackbarHostState) },
         topBar = { ScreenTopBar(title = "Custom request", onBack = onBack) },
         bottomBar = {
-            if (isQuoted) {
+            if (uiState.canPlaceOrder && !isQuoted) {
+                // Accepted earlier, before accepting created an order.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(AppColors.Surface)
+                        .navigationBarsPadding()
+                        .padding(horizontal = AppDimens.ScreenPadding, vertical = 12.dp)
+                ) {
+                    PrimaryButton(
+                        text = "Place this order",
+                        onClick = viewModel::openOrderSheet,
+                        loading = isPlacing,
+                        enabled = !isPlacing,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            } else if (isQuoted) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -88,15 +122,15 @@ fun CustomRequestDetailsPage(
                 ) {
                     SecondaryButton(
                         text = "Decline",
-                        onClick = { viewModel.askRespond(false) },
-                        enabled = !uiState.isResponding,
+                        onClick = viewModel::askDecline,
+                        enabled = !uiState.isResponding && !isPlacing,
                         modifier = Modifier.weight(1f)
                     )
                     PrimaryButton(
                         text = "Accept quote",
-                        onClick = { viewModel.askRespond(true) },
-                        loading = uiState.isResponding,
-                        enabled = !uiState.isResponding,
+                        onClick = viewModel::openOrderSheet,
+                        loading = uiState.isResponding || isPlacing,
+                        enabled = !uiState.isResponding && !isPlacing && uiState.canPlaceOrder,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -119,27 +153,136 @@ fun CustomRequestDetailsPage(
                     message = "This request is no longer available."
                 )
 
-                else -> DetailsContent(request, uiState.productName)
+                else -> DetailsContent(
+                    request = request,
+                    productName = uiState.productName,
+                    uiState = uiState,
+                    onTrackOrder = onTrackOrder
+                )
             }
         }
     }
 
-    uiState.confirmAccept?.let { accept ->
-        val price = uiState.request?.request?.quotedPrice ?: 0.0
+    if (uiState.confirmAccept == false) {
         ConfirmationDialog(
-            title = if (accept) "Accept this quote?" else "Decline this quote?",
-            message = if (accept) "You agree to pay ${ClientFormat.price(price)}. The shop will start making your bag."
-            else "The shop won't make this bag. You can always send a new request.",
-            confirmLabel = if (accept) "Accept" else "Decline",
-            style = if (accept) ConfirmationStyle.Positive else ConfirmationStyle.Destructive,
+            title = "Decline this quote?",
+            message = "The shop won't make this bag. You can always send a new request.",
+            confirmLabel = "Decline",
+            style = ConfirmationStyle.Destructive,
             onConfirm = viewModel::confirmRespond,
             onDismiss = viewModel::dismissRespond
         )
     }
+
+    uiState.orderSheet?.let { sheet ->
+        PlaceOrderSheet(
+            uiState = uiState,
+            sheet = sheet,
+            isQuoted = isQuoted,
+            viewModel = viewModel
+        )
+    }
+}
+
+// Accepting a quote (or placing the order of an older accepted request): address, phone,
+// cash on delivery and the total (quote + delivery), with the same building blocks as checkout.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlaceOrderSheet(
+    uiState: CustomRequestDetailsUiState,
+    sheet: OrderSheetState,
+    isQuoted: Boolean,
+    viewModel: CustomRequestDetailsViewModel
+) {
+    val view = uiState.sheetView(sheet)
+    ModalBottomSheet(
+        onDismissRequest = viewModel::dismissOrderSheet,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = AppColors.Surface
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(horizontal = AppDimens.ScreenPadding)
+                .padding(bottom = 16.dp)
+        ) {
+            Text(
+                if (isQuoted) "Accept quote and order" else "Place this order",
+                style = AppTextStyles.Title
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Your bag is made to order and delivered to you when it's ready.",
+                style = AppTextStyles.BodySmall
+            )
+            Spacer(Modifier.height(20.dp))
+
+            StepHeader(1, "Delivery address")
+            AddressStep(
+                addresses = uiState.addresses,
+                selectedAddressId = view.selectedAddressId,
+                isAddingNewAddress = view.isAddingNewAddress,
+                addressForm = view.addressForm,
+                saveNewAddress = sheet.saveNewAddress,
+                fullNameError = sheet.fieldErrors[CheckoutField.FULL_NAME],
+                streetError = sheet.fieldErrors[CheckoutField.STREET],
+                cityError = sheet.fieldErrors[CheckoutField.CITY],
+                onSelectAddress = viewModel::selectAddress,
+                onStartNewAddress = viewModel::startNewAddress,
+                onCancelNewAddress = viewModel::cancelNewAddress,
+                onAddressFormChange = viewModel::onAddressFormChange,
+                onSaveNewAddressChange = viewModel::onSaveNewAddressChange
+            )
+
+            Spacer(Modifier.height(24.dp))
+            StepHeader(2, "Contact phone")
+            AppTextField(
+                value = view.phone,
+                onValueChange = viewModel::onPhoneChange,
+                label = "Phone number for the courier",
+                leadingIcon = Icons.Rounded.Phone,
+                error = sheet.fieldErrors[CheckoutField.PHONE],
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+            )
+
+            Spacer(Modifier.height(24.dp))
+            StepHeader(3, "Payment")
+            PaymentOption(
+                title = PaymentMethods.label(PaymentMethods.CASH_ON_DELIVERY),
+                subtitle = "Pay in cash when your order arrives",
+                selected = true,
+                onClick = {}
+            )
+
+            uiState.pricing?.let { pricing ->
+                Spacer(Modifier.height(24.dp))
+                StepHeader(4, "Total")
+                PriceSummary(pricing = pricing)
+            }
+
+            Spacer(Modifier.height(20.dp))
+            PrimaryButton(
+                text = uiState.pricing?.let { "Place order · ${ClientFormat.price(it.total)}" }
+                    ?: "Place order",
+                onClick = viewModel::placeOrder,
+                loading = sheet.isPlacing,
+                enabled = !sheet.isPlacing,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }
 
 @Composable
-private fun DetailsContent(request: ClientCustomizationRequest, productName: String?) {
+private fun DetailsContent(
+    request: ClientCustomizationRequest,
+    productName: String?,
+    uiState: CustomRequestDetailsUiState,
+    onTrackOrder: (String) -> Unit
+) {
     val data = request.request
     val uriHandler = LocalUriHandler.current
 
@@ -168,6 +311,24 @@ private fun DetailsContent(request: ClientCustomizationRequest, productName: Str
             Text(
                 CustomizationStatuses.clientDescription(data.status),
                 style = AppTextStyles.BodySmall
+            )
+            if (uiState.canPlaceOrder && data.status == CustomizationStatuses.ACCEPTED) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Place the order to choose where we deliver your bag.",
+                    style = AppTextStyles.BodySmall.copy(color = AppColors.Terracotta)
+                )
+            }
+        }
+
+        // The order created from this quote
+        if (data.orderId.isNotBlank()) {
+            LinkedOrderCard(
+                orderId = data.orderId,
+                orderStatus = uiState.order?.order?.status,
+                isCancelled = uiState.isOrderCancelled,
+                onTrackOrder = { onTrackOrder(data.orderId) },
+                modifier = Modifier.readableWidth()
             )
         }
 
@@ -270,6 +431,47 @@ private fun DetailsContent(request: ClientCustomizationRequest, productName: Str
             Text("Progress", style = AppTextStyles.Subtitle)
             Spacer(Modifier.height(12.dp))
             RequestTimeline(CustomizationStatuses.timeline(data, request.createdAt))
+        }
+    }
+}
+
+// "Order #XXXXXXXX" with its status. A cancelled order stays cancelled: the request isn't
+// re-ordered, the client sends a new request instead.
+@Composable
+private fun LinkedOrderCard(
+    orderId: String,
+    orderStatus: String?,
+    isCancelled: Boolean,
+    onTrackOrder: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AppCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Your order", style = AppTextStyles.Caption)
+                Text("Order #${orderId.take(8).uppercase()}", style = AppTextStyles.Subtitle)
+            }
+            if (isCancelled) {
+                StatusPill("Order cancelled", AppColors.orderStatusColor(OrderStatuses.CANCELLED))
+            } else if (orderStatus != null) {
+                StatusPill(
+                    OrderStatuses.label(orderStatus),
+                    AppColors.orderStatusColor(orderStatus)
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (isCancelled) {
+            Text(
+                "Send a new request if you'd still like this bag.",
+                style = AppTextStyles.BodySmall
+            )
+        } else {
+            SecondaryButton(
+                text = "Track order",
+                onClick = onTrackOrder,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

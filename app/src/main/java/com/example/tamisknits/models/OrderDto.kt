@@ -21,6 +21,8 @@ data class Orders(
     // True while the order's quantities are taken out of ProductVariant.stock (set when an admin
     // confirms it, cleared when it goes back to pending or is cancelled). Missing = false.
     val stockDeducted: Boolean = false,
+    // Set on orders created by accepting a custom request quote (CustomizationRequests id).
+    val customRequestId: String = "",
     // Timestamps in millis (0 = not set). deliveredAt is set when the order is marked delivered.
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,

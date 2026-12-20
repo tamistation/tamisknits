@@ -29,6 +29,8 @@ class CustomRequestAdminDetailsViewModel @Inject constructor(
     val uiState: StateFlow<CustomRequestAdminDetailsUiState> = _uiState.asStateFlow()
 
     private var listenerJob: Job? = null
+    private var orderJob: Job? = null
+    private var listenedOrderId: String? = null
 
     init {
         listen()
@@ -52,6 +54,7 @@ class CustomRequestAdminDetailsViewModel @Inject constructor(
                         request.request.clientId,
                         request.request.productId
                     )
+                    listenToOrder(request?.request?.orderId.orEmpty())
                 }.onFailure { error ->
                     _uiState.update {
                         it.copy(
@@ -72,6 +75,21 @@ class CustomRequestAdminDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             val name = useCase.getProductName(productId)
             _uiState.update { it.copy(productName = name) }
+        }
+    }
+
+    private fun listenToOrder(orderId: String) {
+        if (orderId == listenedOrderId) return
+        listenedOrderId = orderId
+        orderJob?.cancel()
+        if (orderId.isBlank()) {
+            _uiState.update { it.copy(linkedOrder = null) }
+            return
+        }
+        orderJob = viewModelScope.launch {
+            useCase.getLinkedOrder(orderId).collect { order ->
+                _uiState.update { it.copy(linkedOrder = order) }
+            }
         }
     }
 
@@ -204,7 +222,8 @@ class CustomRequestAdminDetailsViewModel @Inject constructor(
         )
 
     override fun onCleared() {
-        listenerJob?.cancel() // removes the snapshot listener (awaitClose)
+        listenerJob?.cancel() // removes the snapshot listeners (awaitClose)
+        orderJob?.cancel()
         super.onCleared()
     }
 }
