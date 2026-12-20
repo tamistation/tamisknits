@@ -4,6 +4,7 @@ import com.example.tamisknits.models.ClientCustomizationRequest
 import com.example.tamisknits.models.CustomizationRequest
 import com.example.tamisknits.models.SupportTickets
 import com.example.tamisknits.models.TicketMessage
+import com.example.tamisknits.models.TicketStatuses
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
@@ -49,7 +50,7 @@ class SupportRepository(
                         adminId = doc.getString("adminId") ?: "",
                         subject = doc.getString("subject") ?: "",
                         message = doc.getString("message") ?: "",
-                        status = doc.getString("status") ?: "open"
+                        status = doc.getString("status") ?: TicketStatuses.OPEN
                     )
                 } ?: emptyList()
                 trySend(list)
@@ -178,7 +179,7 @@ class SupportRepository(
                         adminId = doc.getString("adminId") ?: "",
                         subject = doc.getString("subject") ?: "",
                         message = doc.getString("message") ?: "",
-                        status = doc.getString("status") ?: "open"
+                        status = doc.getString("status") ?: TicketStatuses.OPEN
                     )
                 } ?: emptyList()
                 trySend(list)
@@ -247,7 +248,7 @@ class SupportRepository(
                             adminId = doc.getString("adminId") ?: "",
                             subject = doc.getString("subject") ?: "",
                             message = doc.getString("message") ?: "",
-                            status = doc.getString("status") ?: "open"
+                            status = doc.getString("status") ?: TicketStatuses.OPEN
                         )
                     )
                 } else onFailure("Ticket not found")

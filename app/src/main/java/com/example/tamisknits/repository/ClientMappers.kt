@@ -16,6 +16,7 @@ import com.example.tamisknits.models.ProductVariant
 import com.example.tamisknits.models.Products
 import com.example.tamisknits.models.SavedAddress
 import com.example.tamisknits.models.SupportTickets
+import com.example.tamisknits.models.TicketStatuses
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 
@@ -200,7 +201,7 @@ internal fun DocumentSnapshot.toSupportTicket() = SupportTickets(
     adminId = getString("adminId") ?: "",
     subject = getString("subject") ?: "",
     message = getString("message") ?: "",
-    status = getString("status") ?: "open"
+    status = getString("status") ?: TicketStatuses.OPEN
 )
 
 internal fun DocumentSnapshot.toClientTicket() = ClientTicket(

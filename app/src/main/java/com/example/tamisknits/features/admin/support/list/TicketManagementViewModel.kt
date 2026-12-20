@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tamisknits.features.admin.support.TicketManagementUseCase
 import com.example.tamisknits.models.SupportTickets
+import com.example.tamisknits.models.TicketStatuses
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,9 +58,9 @@ class TicketManagementViewModel @Inject constructor(
     ) { state, tickets, names ->
         val tabFiltered = when (state.selectedTab) {
 
-            TicketTab.PENDING -> tickets.filter { it.status == "pending" }
-            TicketTab.ACTIVE -> tickets.filter { it.status == "active" }
-            TicketTab.DONE -> tickets.filter { it.status == "done" }
+            TicketTab.PENDING -> tickets.filter { TicketStatuses.isWaiting(it.status) }
+            TicketTab.ACTIVE -> tickets.filter { it.status == TicketStatuses.ACTIVE }
+            TicketTab.DONE -> tickets.filter { it.status == TicketStatuses.DONE }
         }
 
         if (state.searchQuery.isBlank()) tabFiltered
@@ -71,7 +72,7 @@ class TicketManagementViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val pendingCount: StateFlow<Int> = ticketsFlow
-        .map { tickets -> tickets.count { it.status == "pending" } }
+        .map { tickets -> tickets.count { TicketStatuses.isWaiting(it.status) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     fun onTabSelected(tab: TicketTab) {
@@ -91,24 +92,16 @@ class TicketManagementViewModel @Inject constructor(
     }
 
     fun advanceStatus(ticketId: String, currentStatus: String) {
-        val next = when (currentStatus) {
-            "pending" -> "active"
-            "active" -> "done"
-            else -> return
-        }
+        val next = TicketStatuses.next(currentStatus) ?: return
         useCase.updateTicketStatus(ticketId, next, onSuccess = {}, onFailure = {})
     }
 
     fun goBackStatus(ticketId: String, currentStatus: String) {
-        val prev = when (currentStatus) {
-            "done" -> "active"
-            "active" -> "pending"
-            else -> return
-        }
+        val prev = TicketStatuses.previous(currentStatus) ?: return
         useCase.updateTicketStatus(ticketId, prev, onSuccess = {}, onFailure = {})
     }
 
     fun closeTicket(ticketId: String) {
-        useCase.updateTicketStatus(ticketId, "done", onSuccess = {}, onFailure = {})
+        useCase.updateTicketStatus(ticketId, TicketStatuses.DONE, onSuccess = {}, onFailure = {})
     }
 }
