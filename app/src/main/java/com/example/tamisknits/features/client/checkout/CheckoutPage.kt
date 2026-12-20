@@ -87,16 +87,16 @@ import com.example.tamisknits.ui.components.readableWidth
 fun CheckoutPage(
     viewModel: CheckoutViewModel,
     onBack: () -> Unit,
-    onOrderPlaced: (PlacedOrder) -> Unit
+    onOrderPlaced: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     MessageEffect(uiState.message, snackbarHostState, viewModel::consumeMessage)
 
-    LaunchedEffect(uiState.placedOrder) {
-        uiState.placedOrder?.let { placed ->
+    LaunchedEffect(uiState.placedOrderId) {
+        uiState.placedOrderId?.let { orderId ->
             viewModel.consumePlacedOrder()
-            onOrderPlaced(placed)
+            onOrderPlaced(orderId)
         }
     }
 

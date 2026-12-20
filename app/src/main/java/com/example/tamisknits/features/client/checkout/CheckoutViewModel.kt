@@ -31,7 +31,7 @@ private data class CheckoutControls(
     val orderNotes: String = "",
     val fieldErrors: Map<CheckoutField, String> = emptyMap(),
     val isPlacingOrder: Boolean = false,
-    val placedOrder: PlacedOrder? = null,
+    val placedOrderId: String? = null,
     val message: String? = null,
     val promoInput: String = "",
     val appliedPromo: PromoCode? = null,
@@ -82,7 +82,7 @@ class CheckoutViewModel @Inject constructor(
             orderNotes = control.orderNotes,
             fieldErrors = control.fieldErrors,
             isPlacingOrder = control.isPlacingOrder,
-            placedOrder = control.placedOrder,
+            placedOrderId = control.placedOrderId,
             message = control.message,
             promoInput = control.promoInput,
             appliedPromo = control.appliedPromo,
@@ -269,19 +269,8 @@ class CheckoutViewModel @Inject constructor(
                         )
                     )
                 }
-                val pricing = state.pricing
                 controls.update {
-                    it.copy(
-                        isPlacingOrder = false,
-                        appliedPromo = null,
-                        placedOrder = PlacedOrder(
-                            orderId = orderId,
-                            promoCode = promo?.code.orEmpty(),
-                            discountPercentage = pricing?.discountPercentage ?: 0.0,
-                            discountAmount = pricing?.discountAmount ?: 0.0,
-                            total = pricing?.total ?: 0.0
-                        )
-                    )
+                    it.copy(isPlacingOrder = false, appliedPromo = null, placedOrderId = orderId)
                 }
             },
             onPromoChanged = { fresh, message ->
@@ -301,7 +290,7 @@ class CheckoutViewModel @Inject constructor(
     }
 
     fun consumePlacedOrder() {
-        controls.update { it.copy(placedOrder = null) }
+        controls.update { it.copy(placedOrderId = null) }
     }
 
     fun consumeMessage() {

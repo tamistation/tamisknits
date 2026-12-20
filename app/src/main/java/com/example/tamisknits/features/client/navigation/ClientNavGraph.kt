@@ -186,16 +186,8 @@ fun ClientNavGraph(
             CheckoutPage(
                 viewModel = hiltViewModel(),
                 onBack = navController::popBackSafely,
-                onOrderPlaced = { placed ->
-                    navController.navigate(
-                        ClientRoute.OrderPlaced(
-                            orderId = placed.orderId,
-                            promoCode = placed.promoCode,
-                            discountPercentage = placed.discountPercentage,
-                            discountAmount = placed.discountAmount,
-                            total = placed.total
-                        )
-                    ) {
+                onOrderPlaced = { orderId ->
+                    navController.navigate(ClientRoute.OrderPlaced(orderId)) {
                         popUpTo<ClientRoute.Checkout> { inclusive = true }
                     }
                 }
@@ -203,14 +195,9 @@ fun ClientNavGraph(
         }
 
         composable<ClientRoute.OrderPlaced> { entry ->
-            val route = entry.toRoute<ClientRoute.OrderPlaced>()
-            val orderId = route.orderId
+            val orderId = entry.toRoute<ClientRoute.OrderPlaced>().orderId
             OrderPlacedPage(
-                orderId = orderId,
-                promoCode = route.promoCode,
-                discountPercentage = route.discountPercentage,
-                discountAmount = route.discountAmount,
-                total = route.total,
+                viewModel = hiltViewModel(),
                 onTrackOrder = {
                     navController.navigate(ClientRoute.OrderTracking(orderId)) {
                         popUpTo<ClientRoute.OrderPlaced> { inclusive = true }

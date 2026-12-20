@@ -23,6 +23,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,19 +40,17 @@ import com.example.tamisknits.theme.AppTextStyles
 import com.example.tamisknits.ui.components.AppCard
 import com.example.tamisknits.ui.components.PrimaryButton
 import com.example.tamisknits.ui.components.SecondaryButton
+import com.example.tamisknits.ui.components.ShimmerBox
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
 fun OrderPlacedPage(
-    orderId: String,
-    promoCode: String = "",
-    discountPercentage: Double = 0.0,
-    discountAmount: Double = 0.0,
-    total: Double = 0.0,
+    viewModel: OrderPlacedViewModel,
     onTrackOrder: () -> Unit,
     onContinueShopping: () -> Unit
 ) {
+    val uiState by viewModel.uiState.collectAsState()
     val circleScale = remember { Animatable(0f) }
     val checkScale = remember { Animatable(0f) }
     val ring = remember { Animatable(0f) }
@@ -132,25 +132,31 @@ fun OrderPlacedPage(
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Your order #${
-                        orderId.take(8).uppercase()
-                    } has been placed. We'll let you know as soon as it's confirmed.",
+                    "Your order #${uiState.shortId} has been placed. We'll let you know as soon as it's confirmed.",
                     style = AppTextStyles.Body,
                     textAlign = TextAlign.Center
                 )
-                if (promoCode.isNotBlank() && discountAmount > 0) {
-                    Spacer(Modifier.height(20.dp))
-                    AppCard(
+                Spacer(Modifier.height(20.dp))
+                when {
+                    uiState.isLoading -> ShimmerBox(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                    )
+
+                    uiState.total > 0.0 -> AppCard(
                         modifier = Modifier.fillMaxWidth(),
                         color = AppColors.SurfaceMuted,
                         elevated = false
                     ) {
-                        PlacedRow("Promo code", promoCode)
-                        PlacedRow(
-                            "Discount (${discountPercentage.toInt()}%)",
-                            "\u2212${ClientFormat.price(discountAmount)}"
-                        )
-                        PlacedRow("Total to pay", ClientFormat.price(total))
+                        if (uiState.hasDiscount) {
+                            PlacedRow("Promo code", uiState.promoCode)
+                            PlacedRow(
+                                "Discount (${uiState.discountPercentage.toInt()}%)",
+                                "\u2212${ClientFormat.price(uiState.discountAmount)}"
+                            )
+                        }
+                        PlacedRow("Total to pay", ClientFormat.price(uiState.total))
                     }
                 }
                 Spacer(Modifier.height(32.dp))

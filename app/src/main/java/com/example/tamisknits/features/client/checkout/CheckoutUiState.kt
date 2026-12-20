@@ -8,15 +8,6 @@ import com.example.tamisknits.models.SavedAddress
 
 enum class CheckoutField { FULL_NAME, PHONE, STREET, CITY }
 
-// What OrderPlacedPage needs to show the discount without reloading the order.
-data class PlacedOrder(
-    val orderId: String,
-    val promoCode: String = "",
-    val discountPercentage: Double = 0.0,
-    val discountAmount: Double = 0.0,
-    val total: Double = 0.0
-)
-
 data class CheckoutUiState(
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
@@ -33,7 +24,7 @@ data class CheckoutUiState(
     val orderNotes: String = "",
     val fieldErrors: Map<CheckoutField, String> = emptyMap(),
     val isPlacingOrder: Boolean = false,
-    val placedOrder: PlacedOrder? = null,
+    val placedOrderId: String? = null,
     val message: String? = null,
     // Promo code
     val promoInput: String = "",
