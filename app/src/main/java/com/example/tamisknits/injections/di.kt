@@ -3,6 +3,7 @@ package com.example.tamisknits.injections
 
 import com.example.tamisknits.repository.OrderRepository
 import com.example.tamisknits.repository.ProductRepository
+import com.example.tamisknits.repository.PromoCodeRepository
 import com.example.tamisknits.repository.SupportRepository
 import com.example.tamisknits.repository.UserRepository
 import com.google.firebase.auth.FirebaseAuth
@@ -49,4 +50,10 @@ object AppModule {
     fun provideSupportRepository(
         firestore: FirebaseFirestore
     ): SupportRepository = SupportRepository(firestore)
+
+    @Provides
+    @Singleton
+    fun providePromoCodeRepository(
+        firestore: FirebaseFirestore
+    ): PromoCodeRepository = PromoCodeRepository(firestore)
 }

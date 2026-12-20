@@ -352,13 +352,24 @@ private fun IssueRow(message: String, actionLabel: String, onAction: () -> Unit)
 }
 
 @Composable
-fun PriceSummary(pricing: OrderPricingDto, modifier: Modifier = Modifier) {
+fun PriceSummary(
+    pricing: OrderPricingDto,
+    modifier: Modifier = Modifier,
+    // Shown as its own row (order details); leave blank where the code is shown elsewhere.
+    promoCode: String = "",
+    // Extra content under the subtotal, e.g. the promo code field at checkout.
+    promoContent: (@Composable () -> Unit)? = null
+) {
     AppCard(modifier = modifier, color = AppColors.SurfaceMuted, elevated = false) {
         PriceRow("Subtotal", ClientFormat.price(pricing.subtotal))
+        promoContent?.invoke()
+        if (promoCode.isNotBlank()) {
+            PriceRow("Promo code", promoCode)
+        }
         if (pricing.discountAmount > 0) {
             PriceRow(
                 "Discount (${pricing.discountPercentage.toInt()}%)",
-                "-${ClientFormat.price(pricing.discountAmount)}"
+                "\u2212${ClientFormat.price(pricing.discountAmount)}"
             )
         }
         PriceRow("Delivery", ClientFormat.price(pricing.deliveryFee))

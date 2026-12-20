@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material3.Badge
@@ -55,6 +56,7 @@ fun SettingsPage(
     onUserManagementClick: () -> Unit,
     onCustomRequestsClick: () -> Unit,
     onHomeCarouselClick: () -> Unit,
+    onPromoCodesClick: () -> Unit,
     onLoggedOut: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -77,6 +79,12 @@ fun SettingsPage(
             },
             badgeCount = uiState.pendingCustomRequests,
             onClick = onCustomRequestsClick
+        ),
+        SettingsItem(
+            icon = Icons.Outlined.LocalOffer,
+            title = "Discount codes",
+            subtitle = "Create promo codes clients use at checkout",
+            onClick = onPromoCodesClick
         ),
         SettingsItem(
             icon = Icons.Outlined.ViewCarousel,

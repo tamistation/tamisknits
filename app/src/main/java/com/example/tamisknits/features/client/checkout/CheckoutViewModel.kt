@@ -6,16 +6,18 @@ import com.example.tamisknits.features.client.common.ClientCartUseCase
 import com.example.tamisknits.features.client.common.ClientUserUseCase
 import com.example.tamisknits.models.ClientResult
 import com.example.tamisknits.models.PaymentMethods
+import com.example.tamisknits.models.PromoCode
+import com.example.tamisknits.models.PromoCodeRules
 import com.example.tamisknits.models.SavedAddress
 import com.example.tamisknits.models.dataOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import javax.inject.Inject
 
 // Fields stay null until the client touches them, so saved data (default address, profile phone)
 // fills the form without overwriting anything they've typed.
@@ -30,7 +32,11 @@ private data class CheckoutControls(
     val fieldErrors: Map<CheckoutField, String> = emptyMap(),
     val isPlacingOrder: Boolean = false,
     val placedOrderId: String? = null,
-    val message: String? = null
+    val message: String? = null,
+    val promoInput: String = "",
+    val appliedPromo: PromoCode? = null,
+    val isApplyingPromo: Boolean = false,
+    val promoError: String? = null
 )
 
 @HiltViewModel
@@ -77,7 +83,11 @@ class CheckoutViewModel @Inject constructor(
             fieldErrors = control.fieldErrors,
             isPlacingOrder = control.isPlacingOrder,
             placedOrderId = control.placedOrderId,
-            message = control.message
+            message = control.message,
+            promoInput = control.promoInput,
+            appliedPromo = control.appliedPromo,
+            isApplyingPromo = control.isApplyingPromo,
+            promoError = control.promoError
         )
 
         when (linesResult) {
@@ -87,14 +97,27 @@ class CheckoutViewModel @Inject constructor(
                 errorMessage = linesResult.message
             )
 
-            is ClientResult.Success -> base.copy(
-                isLoading = addressesResult is ClientResult.Loading,
-                isOffline = linesResult.isFromCache,
-                lines = linesResult.data,
-                pricing = if (linesResult.data.isEmpty()) null else cartUseCase.pricingFor(
-                    linesResult.data
+            is ClientResult.Success -> {
+                val lines = linesResult.data
+                // The cart is live: if it drops below the code's minimum, the discount is paused
+                // (and shown as a warning) until the client adds more.
+                val promoWarning = control.appliedPromo?.let { promo ->
+                    useCase.minimumShortfallMessage(promo, cartUseCase.pricingFor(lines).subtotal)
+                }
+                val percentage = control.appliedPromo
+                    ?.takeIf { promoWarning == null }
+                    ?.percentage?.toDouble() ?: 0.0
+                base.copy(
+                    isLoading = addressesResult is ClientResult.Loading,
+                    isOffline = linesResult.isFromCache,
+                    lines = lines,
+                    pricing = if (lines.isEmpty()) null else cartUseCase.pricingFor(
+                        lines,
+                        percentage
+                    ),
+                    promoWarning = promoWarning
                 )
-            )
+            }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CheckoutUiState())
 
@@ -151,6 +174,42 @@ class CheckoutViewModel @Inject constructor(
         controls.update { it.copy(orderNotes = notes.take(MAX_NOTES_LENGTH)) }
     }
 
+    fun onPromoInputChange(input: String) {
+        controls.update { it.copy(promoInput = PromoCodeRules.normalize(input), promoError = null) }
+    }
+
+    fun applyPromo() {
+        val state = uiState.value
+        if (state.isApplyingPromo) return
+        val code = PromoCodeRules.normalize(state.promoInput)
+        if (code.isBlank()) {
+            controls.update { it.copy(promoError = "Enter a promo code") }
+            return
+        }
+        if (state.isOffline) {
+            controls.update { it.copy(promoError = "You're offline. Reconnect to apply a code.") }
+            return
+        }
+        controls.update { it.copy(isApplyingPromo = true, promoError = null) }
+        useCase.validatePromoCode(
+            rawCode = code,
+            clientId = uid,
+            subtotal = state.pricing?.subtotal ?: 0.0,
+            onValid = { promo ->
+                controls.update {
+                    it.copy(isApplyingPromo = false, appliedPromo = promo, promoInput = "")
+                }
+            },
+            onInvalid = { error ->
+                controls.update { it.copy(isApplyingPromo = false, promoError = error) }
+            }
+        )
+    }
+
+    fun removePromo() {
+        controls.update { it.copy(appliedPromo = null, promoError = null) }
+    }
+
     fun placeOrder() {
         val state = uiState.value
         if (state.isPlacingOrder) return
@@ -166,6 +225,10 @@ class CheckoutViewModel @Inject constructor(
         }
         if (state.hasIssues) {
             controls.update { it.copy(message = "Some items changed. Please review your cart first.") }
+            return
+        }
+        if (state.promoWarning != null) {
+            controls.update { it.copy(message = state.promoWarning) }
             return
         }
 
@@ -186,13 +249,7 @@ class CheckoutViewModel @Inject constructor(
 
         controls.update { it.copy(isPlacingOrder = true, fieldErrors = emptyMap()) }
 
-        if (state.isAddingNewAddress && state.saveNewAddress) {
-            useCase.saveAddress(
-                uid,
-                address.copy(phone = state.phone.trim(), isDefault = state.addresses.isEmpty())
-            )
-        }
-
+        val promo = state.appliedPromo
         useCase.placeOrder(
             clientId = uid,
             lines = state.lines,
@@ -200,8 +257,31 @@ class CheckoutViewModel @Inject constructor(
             phone = state.phone,
             paymentMethod = state.paymentMethod,
             orderNotes = state.orderNotes,
+            promo = promo,
             onSuccess = { orderId ->
-                controls.update { it.copy(isPlacingOrder = false, placedOrderId = orderId) }
+                // Saved only once the order went through, so a retry can't save it twice.
+                if (state.isAddingNewAddress && state.saveNewAddress) {
+                    useCase.saveAddress(
+                        uid,
+                        address.copy(
+                            phone = state.phone.trim(),
+                            isDefault = state.addresses.isEmpty()
+                        )
+                    )
+                }
+                controls.update {
+                    it.copy(isPlacingOrder = false, appliedPromo = null, placedOrderId = orderId)
+                }
+            },
+            onPromoChanged = { fresh, message ->
+                controls.update {
+                    it.copy(
+                        isPlacingOrder = false,
+                        appliedPromo = fresh,
+                        promoError = if (fresh == null) message else null,
+                        message = message
+                    )
+                }
             },
             onFailure = { error ->
                 controls.update { it.copy(isPlacingOrder = false, message = error) }

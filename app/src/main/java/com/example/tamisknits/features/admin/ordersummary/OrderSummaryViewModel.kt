@@ -36,7 +36,8 @@ class OrderSummaryViewModel @Inject constructor(
 
                     viewModelScope.launch {
                         val items = useCase.getOrderItemsWithProductInfo(order.items)
-                        val pricing = useCase.calculatePricing(items)
+                        // Stored percentage, so the admin sees the same total the client was charged.
+                        val pricing = useCase.calculatePricing(items, order.discountPercentage)
                         _uiState.value = _uiState.value.copy(
                             items = items,
                             isLoading = false,

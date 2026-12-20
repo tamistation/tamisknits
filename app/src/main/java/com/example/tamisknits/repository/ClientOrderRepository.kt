@@ -54,8 +54,9 @@ class ClientOrderRepository(
         awaitClose { listener.remove() }
     }
 
-    // The order is written and the purchased cart lines are cleared in one batch,
-    // so a failure never leaves a placed order with a still-full cart.
+    // The order is written, the purchased cart lines are cleared and the promo code's usage is
+    // recorded in one batch, so a failure never leaves a half-placed order behind.
+    // promoCode is "" when no code is used; recordRedemption is set for one-per-customer codes.
     fun placeOrder(
         clientId: String,
         items: List<OrderItem>,
@@ -64,6 +65,9 @@ class ClientOrderRepository(
         paymentMethod: String,
         orderNotes: String,
         cartIds: List<String>,
+        promoCode: String,
+        discountPercentage: Double,
+        recordRedemption: Boolean,
         onSuccess: (String) -> Unit,
         onFailure: (String) -> Unit
     ) {
@@ -78,6 +82,8 @@ class ClientOrderRepository(
             "isCustomOrder" to false,
             "paymentMethod" to paymentMethod,
             "orderNotes" to orderNotes,
+            "promoCode" to promoCode,
+            "discountPercentage" to if (promoCode.isBlank()) 0.0 else discountPercentage,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
         )
@@ -86,6 +92,19 @@ class ClientOrderRepository(
         batch.set(orderRef, data)
         cartIds.forEach { cartId ->
             batch.delete(firestore.collection("Cart").document(cartId))
+        }
+        if (promoCode.isNotBlank()) {
+            val promoRef = firestore.collection(PromoCodeRepository.COLLECTION).document(promoCode)
+            batch.update(promoRef, "usedCount", FieldValue.increment(1))
+            if (recordRedemption) {
+                batch.set(
+                    promoRef.collection(PromoCodeRepository.REDEMPTIONS).document(clientId),
+                    mapOf(
+                        "orderId" to orderRef.id,
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }
         }
         batch.commit()
             .addOnSuccessListener { onSuccess(orderRef.id) }

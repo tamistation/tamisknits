@@ -95,7 +95,7 @@ class OrderManagementViewModel @Inject constructor(
                         useCase.getOrderItemsWithProductInfo(order.items)
 
                     val pricing =
-                        useCase.calculatePricing(items)
+                        useCase.calculatePricing(items, order.discountPercentage)
 
                     calculatedTotals[order.orderId] =
                         pricing.total

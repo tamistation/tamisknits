@@ -23,15 +23,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -39,14 +43,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -255,9 +264,108 @@ private fun CheckoutContent(uiState: CheckoutUiState, viewModel: CheckoutViewMod
             }
             uiState.pricing?.let { pricing ->
                 Spacer(Modifier.height(12.dp))
-                PriceSummary(pricing)
+                PriceSummary(
+                    pricing = pricing,
+                    promoContent = { PromoCodeSection(uiState, viewModel) }
+                )
             }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun PromoCodeSection(uiState: CheckoutUiState, viewModel: CheckoutViewModel) {
+    val applied = uiState.appliedPromo
+    // Collapsed behind a link until the client asks for it (or something needs showing).
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val showField = expanded || uiState.promoError != null || uiState.promoInput.isNotEmpty()
+
+    Column(Modifier.padding(vertical = 6.dp)) {
+        when {
+            applied != null -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(AppShapes.Pill)
+                        .background(AppColors.Blush)
+                        .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.LocalOffer,
+                        contentDescription = null,
+                        tint = AppColors.Terracotta,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        applied.code,
+                        style = AppTextStyles.Label.copy(color = AppColors.Terracotta)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = viewModel::removePromo),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = "Remove promo code",
+                            tint = AppColors.Terracotta,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                uiState.promoWarning?.let { warning ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(warning, style = AppTextStyles.Caption.copy(color = AppColors.Pending))
+                }
+            }
+
+            !showField -> Text(
+                "Have a promo code?",
+                style = AppTextStyles.LabelSmall.copy(color = AppColors.Terracotta),
+                modifier = Modifier
+                    .clip(AppShapes.Pill)
+                    .clickable { expanded = true }
+                    .padding(vertical = 6.dp, horizontal = 2.dp)
+            )
+
+            else -> AppTextField(
+                value = uiState.promoInput,
+                onValueChange = viewModel::onPromoInputChange,
+                label = "Promo code",
+                leadingIcon = Icons.Rounded.LocalOffer,
+                error = uiState.promoError,
+                enabled = !uiState.isApplyingPromo,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { viewModel.applyPromo() }),
+                trailingContent = {
+                    if (uiState.isApplyingPromo) {
+                        CircularProgressIndicator(
+                            color = AppColors.Terracotta,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier
+                                .padding(end = 12.dp)
+                                .size(20.dp)
+                        )
+                    } else {
+                        TextButton(
+                            onClick = viewModel::applyPromo,
+                            enabled = uiState.promoInput.isNotBlank()
+                        ) {
+                            Text(
+                                "Apply",
+                                style = AppTextStyles.Label.copy(color = AppColors.Terracotta)
+                            )
+                        }
+                    }
+                }
+            )
         }
     }
 }

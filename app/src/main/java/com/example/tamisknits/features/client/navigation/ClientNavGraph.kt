@@ -1,5 +1,6 @@
 package com.example.tamisknits.features.client.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -75,6 +76,18 @@ fun NavHostController.navigateToTab(tab: ClientRoute, restore: Boolean = true) {
         launchSingleTop = true
         restoreState = restore
     }
+}
+
+// Checkout and OrderPlaced live in the Cart tab's back stack. Leaving OrderPlaced always removes it
+// first, so the Cart tab comes back as the plain (now empty) cart instead of a restored OrderPlaced.
+private fun NavHostController.leaveOrderPlaced(
+    entry: NavBackStackEntry,
+    then: NavHostController.() -> Unit
+) {
+    // Ignores a second tap while the screen is already leaving.
+    if (entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
+    popBackStack<ClientRoute.OrderPlaced>(inclusive = true)
+    then()
 }
 
 @Composable
@@ -196,14 +209,29 @@ fun ClientNavGraph(
 
         composable<ClientRoute.OrderPlaced> { entry ->
             val orderId = entry.toRoute<ClientRoute.OrderPlaced>().orderId
+            // System back goes to the empty cart (Checkout was already popped when the order was
+            // placed); falls back to opening the Cart tab if it isn't underneath.
+            BackHandler {
+                navController.leaveOrderPlaced(entry) {
+                    if (currentBackStackEntry?.destination?.hasRoute<ClientRoute.Cart>() != true) {
+                        navigateToTab(ClientRoute.Cart, restore = false)
+                    }
+                }
+            }
             OrderPlacedPage(
-                orderId = orderId,
+                viewModel = hiltViewModel(),
+                // Orders lives under the Profile tab: open a fresh Profile > Orders > Tracking stack,
+                // so back from tracking goes to the orders list and the Cart tab stays clean.
                 onTrackOrder = {
-                    navController.navigate(ClientRoute.OrderTracking(orderId)) {
-                        popUpTo<ClientRoute.OrderPlaced> { inclusive = true }
+                    navController.leaveOrderPlaced(entry) {
+                        navigateToTab(ClientRoute.Profile, restore = false)
+                        navigate(ClientRoute.Orders)
+                        navigate(ClientRoute.OrderTracking(orderId))
                     }
                 },
-                onContinueShopping = { navController.navigateToTab(ClientRoute.Home) }
+                onContinueShopping = {
+                    navController.leaveOrderPlaced(entry) { navigateToTab(ClientRoute.Home) }
+                }
             )
         }
 

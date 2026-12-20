@@ -246,6 +246,13 @@ private fun OrderSummaryContent(
                         Modifier.padding(vertical = 8.dp),
                         color = AppColors.DividerLightTwo
                     )
+                    if (uiState.order!!.promoCode.isNotBlank()) {
+                        SummaryRow("Promo code", uiState.order!!.promoCode)
+                        HorizontalDivider(
+                            Modifier.padding(vertical = 8.dp),
+                            color = AppColors.DividerLightTwo
+                        )
+                    }
                     SummaryRow("City", uiState.order!!.shippingAddress["city"] ?: "—")
                 }
             }
@@ -278,7 +285,8 @@ private fun OrderSummaryContent(
                 deliveryFee = uiState.deliveryFee,
                 discountPercentage = uiState.discountPercentage,
                 discountAmount = uiState.discountAmount,
-                total = uiState.total
+                total = uiState.total,
+                promoCode = uiState.order!!.promoCode
             )
         }
 
@@ -475,7 +483,8 @@ private fun OrderBreakdownCard(
     deliveryFee: Double,
     discountPercentage: Double,
     discountAmount: Double,
-    total: Double
+    total: Double,
+    promoCode: String
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -488,11 +497,14 @@ private fun OrderBreakdownCard(
             Spacer(Modifier.height(8.dp))
             SummaryRow("Delivery fee", "$${"%.2f".format(deliveryFee)}")
             Spacer(Modifier.height(8.dp))
-            SummaryRow(
-                "Discount (${discountPercentage.toInt()}%)",
-                "-$${"%.2f".format(discountAmount)}"
-            )
-            Spacer(Modifier.height(8.dp))
+            if (discountPercentage > 0) {
+                SummaryRow(
+                    if (promoCode.isBlank()) "Discount (${discountPercentage.toInt()}%)"
+                    else "Discount · $promoCode (${discountPercentage.toInt()}%)",
+                    "\u2212$${"%.2f".format(discountAmount)}"
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             HorizontalDivider(color = AppColors.DividerLightTwo)
             Spacer(Modifier.height(8.dp))
             Row(

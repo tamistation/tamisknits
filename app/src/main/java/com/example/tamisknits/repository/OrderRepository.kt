@@ -105,6 +105,8 @@ class OrderRepository(
             "status" to order.status,
             "shippingAddress" to order.shippingAddress,
             "isCustomOrder" to order.isCustomOrder,
+            "promoCode" to order.promoCode,
+            "discountPercentage" to order.discountPercentage,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
         )
@@ -132,6 +134,9 @@ class OrderRepository(
                             ?: emptyMap(),
                         isCustomOrder = doc.getBoolean("isCustomOrder") ?: false,
                         deliveryIssue = doc.getString("deliveryIssue") ?: "",
+                        promoCode = doc.getString("promoCode") ?: "",
+                        discountPercentage = (doc.get("discountPercentage") as? Number)?.toDouble()
+                            ?: 0.0,
                         createdAt = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
                         updatedAt = doc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
                         deliveredAt = doc.getTimestamp("deliveredAt")?.toDate()?.time ?: 0L
@@ -184,7 +189,10 @@ class OrderRepository(
                         status = doc.getString("status") ?: "pending",
                         shippingAddress = (doc.get("shippingAddress") as? Map<String, String>)
                             ?: emptyMap(),
-                        isCustomOrder = doc.getBoolean("isCustomOrder") ?: false
+                        isCustomOrder = doc.getBoolean("isCustomOrder") ?: false,
+                        promoCode = doc.getString("promoCode") ?: "",
+                        discountPercentage = (doc.get("discountPercentage") as? Number)?.toDouble()
+                            ?: 0.0
                     )
                 }
                 onSuccess(list)

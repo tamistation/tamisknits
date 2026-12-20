@@ -259,7 +259,7 @@ private fun OrderDetailsContent(
 
             uiState.pricing?.let { pricing ->
                 SectionTitle("Payment summary")
-                PriceSummary(pricing)
+                PriceSummary(pricing, promoCode = order.order.promoCode)
             }
 
             Spacer(Modifier.height(20.dp))
