@@ -58,7 +58,8 @@ class ClientCustomizationRepository(
             awaitClose { listener.remove() }
         }
 
-    // The client's answer to a quote. Rules only allow these three fields, from 'quoted'.
+    // Declining a quote. Accepting goes through ClientOrderRepository.placeCustomOrder, because
+    // the rules only allow 'accepted' together with the new order's orderId.
     fun respondToQuote(
         requestId: String,
         accept: Boolean,

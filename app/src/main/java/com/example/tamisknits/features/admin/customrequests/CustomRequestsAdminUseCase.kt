@@ -2,7 +2,9 @@ package com.example.tamisknits.features.admin.customrequests
 
 import com.example.tamisknits.models.ClientCustomizationRequest
 import com.example.tamisknits.models.CustomizationStatuses
+import com.example.tamisknits.models.Orders
 import com.example.tamisknits.models.User
+import com.example.tamisknits.repository.OrderRepository
 import com.example.tamisknits.repository.ProductRepository
 import com.example.tamisknits.repository.SupportRepository
 import com.example.tamisknits.repository.UserRepository
@@ -17,13 +19,17 @@ enum class QuoteField { PRICE, DAYS, NOTE }
 class CustomRequestsAdminUseCase @Inject constructor(
     private val supportRepository: SupportRepository,
     private val userRepository: UserRepository,
-    private val productRepository: ProductRepository
+    private val productRepository: ProductRepository,
+    private val orderRepository: OrderRepository
 ) {
     fun getRequests(): Flow<Result<List<ClientCustomizationRequest>>> =
         supportRepository.getCustomizationRequests()
 
     fun getRequest(requestId: String): Flow<Result<ClientCustomizationRequest?>> =
         supportRepository.getCustomizationRequest(requestId)
+
+    // The order created when the client accepted the quote (live: shows a cancellation).
+    fun getLinkedOrder(orderId: String): Flow<Orders?> = orderRepository.listenToOrder(orderId)
 
     suspend fun getClient(uid: String): User? {
         if (uid.isBlank()) return null

@@ -129,6 +129,18 @@ class OrderRepository(
         awaitClose { listener.remove() }
     }
 
+    // Live single order (null when it doesn't exist / can't be read).
+    fun listenToOrder(orderId: String): Flow<Orders?> = callbackFlow {
+        val listener = firestore.collection("Orders").document(orderId)
+            .addSnapshotListener { doc, error ->
+                if (error != null) {
+                    trySend(null); return@addSnapshotListener
+                }
+                trySend(doc?.takeIf { it.exists() }?.toOrders())
+            }
+        awaitClose { listener.remove() }
+    }
+
     fun getOrderById(
         orderId: String,
         onSuccess: (Orders) -> Unit,

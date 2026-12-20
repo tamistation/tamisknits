@@ -200,7 +200,9 @@ class DashboardUseCase @Inject constructor(
         val quantities = mutableMapOf<String, Int>()
         val fallbackNames = mutableMapOf<String, String>()
         val fallbackImages = mutableMapOf<String, String>()
-        orders.flatMap { it.items }.forEach { item ->
+        // Custom bags are made to order: they'd inflate the linked catalog product's sales.
+        // (Revenue and order counts still include them.)
+        orders.filterNot { it.isCustomOrder }.flatMap { it.items }.forEach { item ->
             val productId = item["productId"] as? String ?: return@forEach
             if (productId.isBlank()) return@forEach
             val quantity = (item["quantity"] as? Number)?.toInt() ?: 0

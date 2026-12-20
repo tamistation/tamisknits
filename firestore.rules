@@ -157,14 +157,56 @@ service cloud.firestore {
       }
     }
 
+    function requestPath(requestId) {
+      return /databases/$(database)/documents/CustomizationRequests/$(requestId);
+    }
+
     match /Orders/{orderId} {
+      // A normal (checkout) order can't claim to be custom: custom orders skip stock.
+      function validStandardOrder() {
+        let data = request.resource.data;
+        return data.get('isCustomOrder', false) == false
+          && data.get('customRequestId', '') == '';
+      }
+
+      // A custom order is created by accepting a quote, in the same batch that links the request
+      // to it (ClientOrderRepository.placeCustomOrder). Checked against the request as it was
+      // before the batch (quoted, or accepted earlier with no order yet) and after it.
+      function validCustomOrder() {
+        let data = request.resource.data;
+        let requestId = data.get('customRequestId', '');
+        return data.isCustomOrder == true
+          && requestId is string
+          && requestId != ''
+          && exists(requestPath(requestId))
+          && customOrderMatchesQuote(
+            get(requestPath(requestId)).data,
+            getAfter(requestPath(requestId)).data,
+            data);
+      }
+
+      // 5.0 = PricingUseCase.DELIVERY_FEE (change both together).
+      function customOrderMatchesQuote(before, after, data) {
+        return before.clientId == request.auth.uid
+          && (before.status == 'quoted'
+            || (before.status == 'accepted' && before.get('orderId', '') == ''))
+          && after.status == 'accepted'
+          && after.get('orderId', '') == orderId
+          && data.items.size() == 1
+          && data.items[0].quantity == 1
+          && data.items[0].price == before.quotedPrice
+          && data.totalPrice == before.quotedPrice + 5.0
+          && data.get('promoCode', '') == '';
+      }
+
       allow read: if ownsExisting() || isAssignedDriver() || isAdmin();
       // stockDeducted is admin-managed (set when an admin confirms the order); a client order
       // must start without it, or cancelling could add stock that was never taken.
       allow create: if (ownsIncoming()
           && request.resource.data.status == 'pending'
           && request.resource.data.get('stockDeducted', false) == false
-          && validOrderPromo())
+          && validOrderPromo()
+          && (validStandardOrder() || validCustomOrder()))
         || isAdmin();
       // Clients may only cancel their own order while it is still pending.
       allow update: if (ownsExisting()
@@ -218,15 +260,39 @@ service cloud.firestore {
     }
 
     match /CustomizationRequests/{requestId} {
+      // The orderId being set must be this client's order for this request, created in the
+      // same batch (the Orders create rule checks the other direction).
+      function linksNewOrder() {
+        let newOrderId = request.resource.data.get('orderId', '');
+        return newOrderId is string
+          && newOrderId != ''
+          && existsAfter(/databases/$(database)/documents/Orders/$(newOrderId))
+          && getAfter(/databases/$(database)/documents/Orders/$(newOrderId)).data.customRequestId == requestId
+          && getAfter(/databases/$(database)/documents/Orders/$(newOrderId)).data.clientId == request.auth.uid;
+      }
+
       allow read: if ownsExisting() || isAdmin();
       allow create: if ownsIncoming()
           && request.resource.data.status == 'pending'
-          && noAdminCustomizationFields();
-      // Clients may only answer a quote: quoted -> accepted / declined.
+          && noAdminCustomizationFields()
+          && !('orderId' in request.resource.data);
+      // Clients may only answer a quote. Declining: quoted -> declined. Accepting places the
+      // order in the same batch: quoted -> accepted + orderId. Requests accepted before that
+      // (no orderId yet) may only get their orderId.
       allow update: if (ownsExisting()
           && resource.data.status == 'quoted'
-          && request.resource.data.status in ['accepted', 'declined']
+          && request.resource.data.status == 'declined'
           && onlyChanges(['status', 'respondedAt', 'updatedAt']))
+        || (ownsExisting()
+          && resource.data.status == 'quoted'
+          && request.resource.data.status == 'accepted'
+          && onlyChanges(['status', 'respondedAt', 'updatedAt', 'orderId'])
+          && linksNewOrder())
+        || (ownsExisting()
+          && resource.data.status == 'accepted'
+          && resource.data.get('orderId', '') == ''
+          && onlyChanges(['orderId', 'updatedAt'])
+          && linksNewOrder())
         || isAdmin();
       allow delete: if isAdmin();
     }

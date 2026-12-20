@@ -294,7 +294,8 @@ fun ClientNavGraph(
         composable<ClientRoute.CustomRequestDetails> {
             CustomRequestDetailsPage(
                 viewModel = hiltViewModel(),
-                onBack = navController::popBackSafely
+                onBack = navController::popBackSafely,
+                onTrackOrder = { navController.navigate(ClientRoute.OrderTracking(it)) }
             )
         }
 

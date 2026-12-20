@@ -2,6 +2,7 @@ package com.example.tamisknits.repository
 
 import com.example.tamisknits.models.ClientOrder
 import com.example.tamisknits.models.ClientResult
+import com.example.tamisknits.models.CustomizationStatuses
 import com.example.tamisknits.models.OrderItem
 import com.example.tamisknits.models.OrderStatuses
 import com.google.firebase.firestore.FieldValue
@@ -72,20 +73,15 @@ class ClientOrderRepository(
         onFailure: (String) -> Unit
     ) {
         val orderRef = firestore.collection("Orders").document()
-        val data = hashMapOf(
-            "clientId" to clientId,
-            "deliveryId" to "",
-            "items" to items.map { it.toFirestoreMap() },
-            "totalPrice" to totalPrice,
-            "status" to OrderStatuses.PENDING,
-            "shippingAddress" to shippingAddress,
-            "isCustomOrder" to false,
-            "paymentMethod" to paymentMethod,
-            "orderNotes" to orderNotes,
-            "promoCode" to promoCode,
-            "discountPercentage" to if (promoCode.isBlank()) 0.0 else discountPercentage,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "updatedAt" to FieldValue.serverTimestamp()
+        val data = orderData(
+            clientId = clientId,
+            items = items,
+            totalPrice = totalPrice,
+            shippingAddress = shippingAddress,
+            paymentMethod = paymentMethod,
+            orderNotes = orderNotes,
+            promoCode = promoCode,
+            discountPercentage = if (promoCode.isBlank()) 0.0 else discountPercentage
         )
 
         val batch = firestore.batch()
@@ -109,6 +105,84 @@ class ClientOrderRepository(
         batch.commit()
             .addOnSuccessListener { onSuccess(orderRef.id) }
             .addOnFailureListener { onFailure(it.message ?: "Failed to place order") }
+    }
+
+    // Accepting a custom request quote: the order and the request's link to it are written in one
+    // batch (firestore.rules checks both sides). wasQuoted = the request is still 'quoted' (it
+    // becomes accepted now); false = it was accepted earlier without an order (only the link).
+    fun placeCustomOrder(
+        clientId: String,
+        requestId: String,
+        wasQuoted: Boolean,
+        item: OrderItem,
+        totalPrice: Double,
+        shippingAddress: Map<String, String>,
+        paymentMethod: String,
+        orderNotes: String,
+        onSuccess: (String) -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val orderRef = firestore.collection("Orders").document()
+        val data = orderData(
+            clientId = clientId,
+            items = listOf(item),
+            totalPrice = totalPrice,
+            shippingAddress = shippingAddress,
+            paymentMethod = paymentMethod,
+            orderNotes = orderNotes,
+            promoCode = "",
+            discountPercentage = 0.0,
+            customRequestId = requestId
+        )
+        val requestUpdate = buildMap<String, Any> {
+            if (wasQuoted) {
+                put("status", CustomizationStatuses.ACCEPTED)
+                put("respondedAt", FieldValue.serverTimestamp())
+            }
+            put("orderId", orderRef.id)
+            put("updatedAt", FieldValue.serverTimestamp())
+        }
+
+        val batch = firestore.batch()
+        batch.set(orderRef, data)
+        batch.update(
+            firestore.collection("CustomizationRequests").document(requestId),
+            requestUpdate
+        )
+        batch.commit()
+            .addOnSuccessListener { onSuccess(orderRef.id) }
+            .addOnFailureListener { onFailure(it.message ?: "Failed to place order") }
+    }
+
+    // Every client-created order has exactly these fields (checkout and custom orders alike), so
+    // admin, driver, dashboard and tracking read them the same way. customRequestId "" = normal.
+    private fun orderData(
+        clientId: String,
+        items: List<OrderItem>,
+        totalPrice: Double,
+        shippingAddress: Map<String, String>,
+        paymentMethod: String,
+        orderNotes: String,
+        promoCode: String,
+        discountPercentage: Double,
+        customRequestId: String = ""
+    ): HashMap<String, Any> = hashMapOf(
+        "clientId" to clientId,
+        "deliveryId" to "",
+        "items" to items.map { it.toFirestoreMap() },
+        "totalPrice" to totalPrice,
+        "status" to OrderStatuses.PENDING,
+        "shippingAddress" to shippingAddress,
+        "isCustomOrder" to customRequestId.isNotBlank(),
+        "paymentMethod" to paymentMethod,
+        "orderNotes" to orderNotes,
+        "promoCode" to promoCode,
+        "discountPercentage" to discountPercentage,
+        "stockDeducted" to false,
+        "createdAt" to FieldValue.serverTimestamp(),
+        "updatedAt" to FieldValue.serverTimestamp()
+    ).apply {
+        if (customRequestId.isNotBlank()) put("customRequestId", customRequestId)
     }
 
     fun cancelOrder(

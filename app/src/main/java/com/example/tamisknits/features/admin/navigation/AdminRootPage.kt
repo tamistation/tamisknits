@@ -225,7 +225,10 @@ fun AdminRootPage(onLoggedOut: () -> Unit) {
                 composable<AdminRoute.CustomRequestDetails> {
                     CustomRequestAdminDetailsPage(
                         viewModel = hiltViewModel(),
-                        onBackClick = { innerNavController.popBackStack() }
+                        onBackClick = { innerNavController.popBackStack() },
+                        onOpenOrder = { orderId ->
+                            innerNavController.navigate(AdminRoute.OrderSummary(orderId))
+                        }
                     )
                 }
                 composable<AdminRoute.PromoCodes> {
